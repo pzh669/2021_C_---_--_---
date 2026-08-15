@@ -1,0 +1,1954 @@
+% !TEX program = xelatex
+\documentclass[heading = true, UTF8, a4paper, twoside, zihao=-4]{ctexart}
+
+\input{CUMCMsetup.tex}
+\usepackage{booktabs}                  %%% 用于构造更美观的表格(如带粗边框的三线表)
+\usepackage{graphicx}                  %%% 经典的用于插图的宏包，主要命令\includegraphics
+\usepackage{tikz,pgf} % tikz & pgf 画图
+\usepackage{xcolor}
+% gbt7714 已由 CUMCMsetup.tex 统一加载，v3 默认即上标式引用，勿再用旧版 \citestyle{numbers}
+\usepackage{amsmath}
+\usepackage{cases}
+\usepackage{enumitem}
+
+% 设置 itemize：黑点紧贴左边，无首行缩进
+\setlist[itemize]{leftmargin=0pt, labelsep=0pt, itemindent=0pt, listparindent=0pt}
+
+% 设置 enumerate：数字编号紧贴左边，无首行缩进
+\setlist[enumerate]{leftmargin=0pt, labelsep=0pt, itemindent=0pt, listparindent=0pt}
+\usepackage{tabularx}   % 需在导言区引入
+\usepackage{longtable}
+\usetikzlibrary{decorations.pathreplacing, decorations.pathmorphing, decorations.markings}
+\usetikzlibrary{shapes, arrows.meta, calc, math}
+
+\newcommand{\cndash}{\rule[0.3\ccwd]{2\ccwd}{0.03\ccwd}}   %%% 自己设计的一种好看的中文破折号
+
+% ===== 程序代码附录样式（来自 code_appendix.tex）=====
+% 代码注释与字符串中的希腊字母（φ λ ε δ ≤ ≥ ∩ ∑ 等）在默认等宽字体里缺字，
+% 按“精确到字符”把确缺失的字符声明为 CJK 字符类，由中文字体渲染；
+% 等宽字体已有的字符（× ³ − ± · → Σ 等）保持默认。
+\xeCJKDeclareCharClass{CJK}{"0370 -> "03FF, "221D, "2229, "2248, "2261, "2211,
+  "2264 -> "2265}
+
+\definecolor{cmcode-keyword}{RGB}{0,0,200}
+\definecolor{cmcode-comment}{RGB}{0,128,0}
+\definecolor{cmcode-string}{RGB}{160,30,30}
+\definecolor{cmcode-builtin}{RGB}{140,80,0}
+\definecolor{cmcode-num}{gray}{0.55}
+\definecolor{cmcode-rule}{gray}{0.5}
+\definecolor{cmcode-bg}{gray}{0.965}
+
+\lstdefinestyle{cumcmPython}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries\color{cmcode-keyword},
+  commentstyle=\color{cmcode-comment},
+  stringstyle=\color{cmcode-string},
+  morekeywords={True,False,None,self,np,pd,plt},
+  numbers=left,
+  numberstyle=\tiny\color{cmcode-num},
+  stepnumber=1,
+  numbersep=6pt,
+  frame=single,
+  rulecolor=\color{cmcode-rule},
+  backgroundcolor=\color{cmcode-bg},
+  showstringspaces=false,
+  tabsize=4,
+  breaklines=true,                              % 超宽自动折行
+  breakatwhitespace=false,                      % 长 token（f-string/join 链/CJK 注释）也允许折行，避免溢出
+  breakautoindent=false,
+  columns=flexible,
+  keepspaces=true,
+  xleftmargin=1.5em,
+  framexleftmargin=1.2em,
+  aboveskip=1.2em,
+  belowskip=1.2em,
+}
+
+\begin{document}
+
+\begin{center}\heiti\zihao{-2} 
+基于混合整数规划与字典序优化的企业原材料订购及转运方案设计
+\end{center} 
+
+\begin{abstract}
+    本文针对建筑装饰板材企业原材料采购、转运及产能提升问题，基于402家供应商240周历史订货与供货数据，以及8家转运商运输损耗率数据，建立了供应链协同优化模型。
+
+针对问题一： 从产能贡献、履约率、供货连续性、供货稳定性和低位保障能力五个维度构建供应商评价指标体系，采用CRITIC客观赋权法确定指标权重，并结合加权TOPSIS法计算供应商综合重要性得分。结果表明，履约率权重最高，为0.3375；最终筛选出综合得分不低于0.5189的50家重要供应商，且权重扰动检验显示Top-50名单具有较高稳定性。
+
+针对问题二： 在Top-50供应商基础上，建立以供应商数量最少为目标的混合整数线性规划模型，并进一步建立兼顾采购成本、运输成本、供应能力、转运能力及两周安全库存约束的线性规划模型。结果表明，满足企业每周28200 m³满产需求至少需要27家供应商，其中A、B、C三类分别为9、8和10家。制定的24周订购方案中，每周订货量为21434.2 m³，期望供货量为18750.8 m³，折算后接收产品当量达到28200 m³；采用“供货量降序、低损耗优先”的贪心分配及整组互换算法制定转运方案，平均损耗率降至0.5718\%，24周预计损耗2573.0 m³，转运能力利用率为39.1\%，库存始终维持在两周生产需求水平。
+
+针对问题三： 针对尽可能增加A类、减少C类原材料采购的要求，构建基于字典序优化和ε–δ约束的多目标规划模型，依次实现A类有效产品当量最大化、C类有效产品当量最小化和供应商数量最少化。选取ε=0.5\%、δ=1\%的方案后，确定37家供应商参与采购，其中A、B、C类分别为18、14和5家。该方案A类接收产品当量为10953.8 m³，C类为6175.1 m³，每周订货量为21468.8 m³，周成本为22515.5，转运平均损耗率为0.5652\%，在满足满产和库存约束的同时实现了采购结构调整与损耗控制。
+
+
+针对问题四：  以周产能最大化为目标，建立考虑供应商经验订货上限、履约率、转运损耗率和转运总能力的规划模型，并结合库存递推模型和转运分配模型制定扩产方案。结果表明，在Top-50供应商全部达到经验订货上限的条件下，企业最大可实现周产能为31372.1 m³，较原产能提高3172.1 m³，增幅为11.2\%；此时每周期望供货量为20892.4 m³，仅利用43.5\%的转运总能力，说明当前扩产瓶颈主要来自供应商供给能力。通过阶梯式库存过渡，第9周起达到新的稳定产能，24周平均产量为30806.4 m³，转运加权平均损耗率为0.6144\%。 
+
+    \noindent\textbf{关键词:} CRITIC-TOPSIS；混合整数线性规划；多目标优化；字典序；ε–δ约束
+\end{abstract}
+\newpage
+
+\section{问题重述}
+\subsection{问题背景}
+
+某建筑装饰板材生产企业每年按48周安排生产，需提前制定未来24周的原材料订购与转运计划。该企业每周
+产能为2.82万立方米，生产消耗A、B、C三类原材料，每立方米产品分别需消耗A类0.6立方米、B类0.66立
+方米、C类0.72立方米。为保证连续生产，企业需保持不低于满足两周生产需求的原材料安全库存，且对供应
+商实际供货全部收购。实际转运中存在损耗率，每家转运商每周运输能力为6000立方米。采购成本方面，A类
+、B类单价比C类分别高20\%和10\%，但三类原材料运输与储存单位费用相同。现已知402家供应商近5年的订
+货量与供货量数据（附件1），以及8家转运商的周运输损耗率数据（附件2），需解决四个问题。
+
+\subsection{具体问题}
+\begin{enumerate}
+    \item 针对402家供应商的供货特征进行量化分析，构建能够客观反映各供应商对企业生产保障重要程度
+    的数学模型。基于该模型，从402家供应商中筛选出最重要的50家，并列表给出结果。
+    \item 在问题1的基础上，探究该企业至少需要选择多少家供应商，才能满足正常生产对原材料数量的需求。针对筛选出的供应商体系，为企业制定未来24周内每周最经济的原材料订购方案，并据此制定损耗最少的转运方案。最后，对所制定的订购方案与转运方案的实施效果进行量化分析与评估。
+    \item 企业计划调整采购策略以压缩生产成本，在保证产能的前提下，尽可能多地采购A类原材料，尽可能少地采购C类原材料，以减少转运与仓储环节的单位成本，同时期望转运商的整体损耗率尽可能低。需重新制定未来24周的订购方案与转运方案，并分析新方案相较于问题2方案在成本与损耗方面的实施效果。
+    \item 假设该企业已完成技术改造，具备提高每周产能的潜力。请根据现有402家供应商的原材料供应能力与8家转运商的运输能力限制，科学评估该企业每周的产能最大可提高幅度，并针对提升后的产能，重新制定未来24周的最优订购与转运方案。
+\end{enumerate}
+
+\section{问题分析}
+
+\subsection{基于问题一的分析}
+问题一要求对402家供应商进行量化评价，建立反映“保障企业生产重要性”的数学模型，并筛选出最重要的50家。其本质是一个多指标综合评价问题。核心难点在于：
+第一， “重要性”的具体内涵需要结合生产保障场景来定义，既不能简单等价于供货总量，也不能仅看履约批次，而应从供货规模、履约可靠性、供给稳定性等多个侧面综合刻画；
+第二， 附件1同时给出了订货量与供货量两组时间序列，两者之间的关系蕴含了供应商的承诺兑现能力，但订货量是企业自身的决策变量，不宜直接作为评价供应商的依据；
+第三， A、B、C三类原材料的单位产品消耗量不同，评价前需将供货量统一折算为可支撑的产量，使不同类别供应商具有可比性。
+
+针对上述难点，问题一的解决可分为三个环节：首先对240周数据进行清洗与折算，从供货行为中提取能表征供应商保障能力的多维量化指标，其次采用客观赋权法确定各指标权重，以反映不同维度在“保障生产”这一目标下的相对重要性，最后构建综合评价模型计算每家供应商的重要性得分，按得分排序确定前50家。整个过程以供货行为作为评价核心，确保筛选结果服务于后续订购与转运方案的制定。
+
+
+
+\subsection{基于问题二的分析}
+问题二包含三个层次的任务：确定最少供应商家数、制定24周最经济订购方案、制定损耗最少转运方案。三者之间存在内在的递进关系——供应商集合的确定是后续订购和转运方案的前提，而订购方案与转运方案又相互影响，因为订购量决定了需要转运的货量，转运损耗又反过来影响实际入库量。
+
+\subsection{基于问题三的分析}
+问题三需在问题二的基础上，进一步引入成本压缩目标，要求调整订购与转运策略，使A类原材料采购量尽可能多、C类尽可能少，同时降低转运损耗。与问题二的“纯经济订购”不同，本问题将原材料类别偏好和转运环节损耗同时纳入优化考量，形成了一个多目标决策问题。
+
+\subsection{基于问题四的分析}
+问题四要求在企业完成技术改造、具备产能提升潜力的前提下，基于现有供应商与转运商的实际条件，确定每周产能的最大可提高幅度，并制定相应的订购与转运方案。与前三问将产能作为固定输入不同，本问题将产能视为待优化的输出变量，需要逆向求解供应链对产能的支撑上限。
+
+
+\section{基本假设}
+\begin{enumerate}
+\item 供应商近 240 周的历史供货行为能够代表其未来一段时期内的相对供货能力和履约水平。 
+\item 订货量是企业的决策变量，不直接用于衡量供应商供货规模，仅用于计算其履约能力。
+\item 后续问题只在问题 1 评出的最重要的 50 家供应商中挑选。
+\item 企业开始规划时仓库里恰好备有满足两周生产所需的原材料。
+\end{enumerate}
+
+\section{符号说明}
+\begin{table}[H]\centering
+ \renewcommand{\arraystretch}{1.2}
+\begin{tabular}{p{3cm} p{7cm} p{4cm}}
+\toprule
+符号 & 含义 & 单位或范围 \\
+\midrule
+$s_{iw}$ & 供应商 $i$ 第 $w$ 周的供货量 & m³ \\
+$o_{iw}$ & 供应商 $i$ 第 $w$ 周的订货量 & m³ \\
+$c_{k(i)}$ & 材料类别 $k(i)$ 的单位产品消耗系数 & 0.60、0.66、0.72 m³ \\
+$x_{i1}\sim x_{i5}$ & 产能贡献、履约率、供货频率、稳定性、低位保障 & — \\
+$w_j$ & 第 $j$ 项指标的 CRITIC 权重 & $[0,1]$ \\
+$F_i$ & 供应商 $i$ 的综合重要性得分 & $[0,1]$ \\
+$E_t$ & 第 $t$ 周供货可支撑的产品当量 & m³ \\
+$P_0$ & 企业满产需求 & 28200 m³/周 \\
+$\bar{s}_i$ & 供应商 $i$ 的历史平均供货量 & m³/周 \\
+$\phi_i$ & 供应商 $i$ 的履约率 & $[0,1]$ \\
+$x_i$ & 供应商 $i$ 的每周订货量 & m³ \\
+$y_i$ & 是否选用供应商 $i$ & $\{0,1\}$ \\
+$\beta_i$ & 供应商 $i$ 的超订上限系数 & $\geqslant 1$ \\
+$\rho_{k(i)}$ & 类别 $k(i)$ 原材料的单价 & 元/m³ \\
+$I_t$ & 第 $t$ 周末的库存（产品当量） & m³ \\
+$R_t$ & 第 $t$ 周的接收当量 & m³ \\
+$q_t$ & 第 $t$ 周的生产量 & m³ \\
+$\hat\lambda_j$ & 转运商 $j$ 的损耗率代表值 & $[0,1]$ \\
+$\tau$ & 单位运输费用 & 元/m³ \\
+$P$ & 每周产能（可优化变量） & m³/周 \\
+\bottomrule
+\end{tabular}
+\label{tab:symbols}
+\end{table}
+
+\section{问题一模型建立与求解}
+
+\subsection{指标体系的建立}
+保障生产的重要性可以从\textbf{量、稳、准、续、低}位五个维度刻画。因此我们在常规的"规模—稳定性—连续性"之外引入履约率与低位保障能力。为此建立如下五项指标：
+\begin{itemize}
+    \item  产能贡献 $x_{i1}$：供应商 $i$ 的周均供货量折算为可支撑的产品产量，反映其对满产需求的贡献能力。
+\begin{equation}
+x_{i1}=\ln\!\Big(1+\frac{1}{240}\sum_{w=1}^{240}s_{iw}\,\big/\,c_{k(i)}\Big)
+\tag{1}
+\end{equation}
+
+其中 $s_{iw}$ 为第 $w$ 周供应商 $i$ 的供货量，$c_{k(i)}\in\{0.60,0.66,0.72\}$ 为对应材料类别 $k(i)$ 的单位产品消耗量。由于全体供应商中周均供货量从约 0.1 m³ 跨越到约 1500 m³，跨四个数量级，因此取对数以压缩极端量级差异\cite{GGYY202001006}。
+
+    \item 订货周履约率 $x_{i2}$：供应商 $i$ 在有订货的周内，按体积加权的供货量与订货量之比，反映其兑现订货承诺的程度。
+
+\begin{equation}
+x_{i2}=\frac{\sum_{w} s_{iw}\cdot\mathbb{1}[o_{iw}>0]}{\sum_{w} o_{iw}\cdot\mathbb{1}[o_{iw}>0]}
+\tag{2}
+\end{equation}
+
+其中 $o_{iw}$ 为第 $w$ 周供应商 $i$ 的订货量，$\mathbb{1}[\cdot]$ 为指示函数（括号内条件成立取 1、否则取 0），$r_i$ 为有订货周内按体积加权的供货-订货比。
+
+    
+    \item 供货频率$x_{i3}$：供货周数占全部周数的比例，反映供应商供货的频繁程度。
+
+\begin{equation}
+x_{i3}=\frac{1}{240}\sum_{w=1}^{240}\mathbb{1}[s_{iw}>0]
+\tag{3}
+\end{equation}
+
+
+    \item 稳定性 $x_{i4}$：基于供货周供货量的变异系数构造。供货波动越大，稳定性越差\cite{SJST14120300447869}。
+
+\begin{equation}
+\mathrm{CV}_i=\frac{1}{\bar{s}_i^{\mathrm{act}}}\sqrt{\frac{1}{n_i-1}\sum_{w:\,s_{iw}>0}\big(s_{iw}-\bar{s}_i^{\mathrm{act}}\big)^2}, \qquad x_{i4}=\frac{1}{1+\widetilde{\mathrm{CV}}_i}
+\tag{4}
+\end{equation}
+
+其中 $n_i$ 为供应商 $i$ 的供货周数，$\bar{s}_i^{\mathrm{act}}$ 为其供货周供货量均值（上标 $\mathrm{act}$ 标注供货周口径——仅对 $s_{iw}>0$ 的周求均值，与问题二、三中 $\bar{s}_i$ 的"240 周含零值周均值"口径不同，故显式区分以免混淆）。
+
+\hspace*{2em} 为抑制稀疏样本统计上的不可靠性，对变异系数作向总体中位的收缩\cite{ZGGW200111060}：
+
+\begin{equation}
+\widetilde{\mathrm{CV}}_i=\frac{n_i}{n_i+8}\,\mathrm{CV}_i+\frac{8}{n_i+8}\,\mathrm{CV}^{\text{med}}
+\tag{4'}
+\end{equation}
+
+其中 $\mathrm{CV}^{\text{med}}$ 为全体供应商可计算变异系数的中位值。
+
+\hspace*{2em} 收缩强度由常数 8 控制：供货周数越多，越信任自身观测；供货周仅数周的供应商，其稳定性得分被拉向总体中位水平。由于数据中 111 家供应商的变异系数不小于 1，为了不损失大量真实信息，取 $1/(1+\widetilde{\mathrm{CV}})$。
+
+    \item 低位保障能力 $x_{i5}$：供货周供货量下四分位数的对数，反映供应商在供货偏少的周内仍能保障的最低供货水平。
+\begin{equation}
+x_{i5}=\log\!\Big(1+\mathrm{p25}\big\{s_{iw}:s_{iw}>0\big\}\Big)
+\tag{5}
+\end{equation}
+\hspace*{2em} 由于低位值本身右偏严重（多数供应商低位不足百立方米、少数达上千立方米），故同样取对数压缩量级。这一指标与稳定性测度的对象不同：稳定性问“供货波动大不大"，低位保障问"最差的周还能给多少"。对保障连续生产而言低位保障能力更能体现供应商的可靠性。
+
+\end{itemize}
+
+\subsection{指标权重的确定——CRITIC法}
+采用 CRITIC 法确定五项指标的权重。与熵权法等仅依据离散度的赋权方法不同，CRITIC 法同时考虑指标的标准差（信息量）与指标间的冲突性（相关性），能够惩罚彼此高度相关的冗余指标。
+
+设原始指标矩阵 $X=(x_{ij})_{m\times n}$，$m=402$，$n=5$。五项指标均为正向指标，且已通过 $\log(1+\cdot)$ 等变换压缩量级，但量纲与量级仍不同，需分别作归一化。\textbf{由于CRITIC 赋权与 TOPSIS 合成使用不同的归一化对象，二者不可混用}，下文分别给出。
+
+CRITIC归一化用极差法将各指标压缩至 $[0,1]$：
+\begin{equation}
+x_{ij}^{c}=\frac{x_{ij}-x_j^{\min}}{x_j^{\max}-x_j^{\min}}
+\tag{6}
+\end{equation}
+\noindent 其中 $x_{ij}$ 为第 $j$ 项指标在第 $i$ 家供应商上的取值，$x_j^{\min}$、$x_j^{\max}$ 分别为第 $j$ 项指标在全体供应商中的最小值与最大值，$x_{ij}^{c}\in[0,1]$ 为极差归一化后的取值。
+
+CRITIC 权重由归一化值 $X^{c}$ 计算\cite{SJES7921CFCA95B7E29E0743BAE37D1A349F}：
+
+\begin{equation}
+w_j=\frac{\sigma_j\sum_{k=1}^{n}(1-r_{jk})}{\sum_{j=1}^{n}\sigma_j\sum_{k=1}^{n}(1-r_{jk})},\quad j=1,2,\dots,5
+\tag{7}
+\end{equation}
+
+\noindent 其中 $\sigma_j$ 为第 $j$ 项指标归一化值 $x_{\cdot j}^{c}$ 的标准差，$r_{jk}$ 为第 $j$、$k$ 项指标归一化值间的 Pearson 相关系数。标准差项体现指标自身的信息量，冲突性项 $\sum_{k}(1-r_{jk})$ 体现该指标与其余指标的差异程度——与其他指标越不相关，其携带的独立信息越多，权重越高。
+
+计算得到的 CRITIC 权重如表\ref{供应商重要性评价指标权重}所示。
+
+\begin{table}[H]
+\centering
+\caption{供应商重要性评价指标权重}
+\begin{tabular}{l c c c c c}
+\toprule
+指标 & 产能贡献 & 履约率 & 供货连续性 & 稳定性 & 低位保障能力 \\
+\midrule
+权重 $w_j$ & 0.1512 & 0.3375 & 0.1890 & 0.1931 & 0.1291 \\
+\bottomrule
+\label{供应商重要性评价指标权重}
+\end{tabular}
+\end{table}
+
+\subsection{综合得分的计算——加权TOPSIS法}
+在得到指标权重后，用加权 TOPSIS 法计算每家供应商的综合重要性得分。TOPSIS 法的基本思想是：构造加权规范化矩阵后，计算各评价对象与正理想解和负理想解的距离，得分越接近正理想解、越远离负理想解者越优\cite{TJJC202405008}。
+
+\textbf{步骤1——向量规范化}
+
+
+由于供应量分布集中于少数供应商，为了数据的稳健性，我们对指标矩阵按列作向量归一化，归一化对象是原始指标值 $x_{ij}$：
+\begin{equation}
+v_{ij}=\frac{x_{ij}}{\sqrt{\sum_{i=1}^{m}x_{ij}^{2}}}
+\tag{8}
+\end{equation}
+其中 $v_{ij}$ 为第 $j$ 项指标在第 $i$ 家供应商上的向量规范化值（各列满足 $\sum_i v_{ij}^2=1$）。
+
+
+\textbf{步骤2——加权}
+
+将规范化值与权重相乘，得加权规范化矩阵：
+\begin{equation}
+z_{ij}=w_j\cdot v_{ij}
+\tag{9}
+\end{equation}
+\noindent 其中 $z_{ij}$ 为第 $j$ 项指标在第 $i$ 家供应商上的加权规范化值，$w_j$ 为第 $j$ 项指标的 CRITIC 权重（表\ref{供应商重要性评价指标权重}）。
+
+\textbf{步骤3——确定理想解}
+
+正理想解取各指标最大值，负理想解取各指标最小值:
+\begin{equation}
+Z^+=\big(z_1^+,z_2^+,\dots,z_5^+\big),\quad z_j^+=\max_i z_{ij};\qquad
+Z^-=\big(z_1^-,z_2^-,\dots,z_5^-\big),\quad z_j^-=\min_i z_{ij}
+\tag{10}
+\end{equation}
+
+\textbf{步骤4——计算距离}
+
+供应商 $i$ 到正、负理想解的欧氏距离分别为:
+\begin{equation}
+D_i^+=\sqrt{\sum_{j=1}^{5}(z_{ij}-z_j^+)^2},\qquad D_i^-=\sqrt{\sum_{j=1}^{5}(z_{ij}-z_j^-)^2}
+\tag{11}
+\end{equation}
+\textbf{步骤5——综合得分}
+
+相对贴近度为：
+\begin{equation}
+F_i=\frac{D_i^-}{D_i^++D_i^-},\quad i=1,2,\dots,402
+\tag{12}
+\end{equation}
+$F_i\in(0,1)$，越接近 1 表示该供应商对保障生产越重要。按 $F_i$ 降序排列即得重要性排名。为避免并列导致名单不可复现，排名采用稳定规则：先按 $F_i$ 降序，$F_i$ 相同者按总供货量降序，再相同者按供应商编号升序。
+
+\subsection{求解结果}
+对 402 家供应商逐一计算五项指标并代入上述模型。如图\ref{供应商综合得分降序曲线}左是402家供应商综合得分降序曲线，如图\ref{供应商综合得分降序曲线}右是五项指标CRITIC权重条形图。
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\textwidth]{pic/q1_score_and_weights.pdf}
+    \caption{左：402 家供应商综合得分降序曲线；右：五项指标 CRITIC 权重条形图}
+    \label{供应商综合得分降序曲线}
+\end{figure}
+
+按综合得分降序，排名前50家供应商如表\ref{最重要的 50 家供应商}所示。
+
+\begin{longtable}{cccccccc}
+\caption{最重要的50家供应商}
+\label{最重要的 50 家供应商} \\
+\toprule
+排名 & 供应商 & 类别 & 综合得分 & 总供货量(m³) & 履约率 & 供货周期 & 低位保障 $p_{25}$ (m³)\\
+\midrule
+\endfirsthead
+% ====== 以下内容在续页自动重复 ======
+\multicolumn{8}{c}{续表} \\[0.3ex]
+\toprule
+排名 & 供应商 & 类别 & 综合得分 & 总供货量(m³) & 履约率 & 供货周期 & 低位保障 $p_{25}$ (m³)\\
+\midrule
+\endhead
+
+\endfoot
+% ====== 最后一页底部 ======
+\bottomrule
+\endlastfoot
+
+% ----- 数据行（共50行）-----
+1  & S229 & A & 0.9459 & 354887 & 0.986 & 240 & 1192.5 \\
+2  & S361 & C & 0.9459 & 328080 & 0.984 & 240 & 1079.8 \\
+3  & S275 & A & 0.9247 & 158553 & 1.002 & 240 & 584.5  \\
+4  & S329 & A & 0.9227 & 156518 & 1.001 & 240 & 572.8  \\
+5  & S340 & B & 0.9206 & 171426 & 0.997 & 240 & 596.8  \\
+6  & S268 & C & 0.9022 & 129786 & 1.003 & 240 & 487.0  \\
+7  & S131 & B & 0.8986 & 137512 & 0.987 & 240 & 463.0  \\
+8  & S306 & C & 0.8919 & 126096 & 1.003 & 240 & 437.8  \\
+9  & S194 & C & 0.8817 & 101365 & 1.000 & 240 & 389.8  \\
+10 & S282 & A & 0.8766 & 169340 & 1.005 & 240 & 375.0  \\
+11 & S352 & A & 0.8539 & 89031  & 0.997 & 240 & 262.8  \\
+12 & S356 & C & 0.8436 & 130307 & 0.983 & 240 & 267.2  \\
+13 & S108 & B & 0.8410 & 240950 & 0.888 & 240 & 698.0  \\
+14 & S247 & C & 0.8321 & 56698  & 1.012 & 240 & 213.0  \\
+15 & S031 & B & 0.8094 & 41207  & 1.016 & 240 & 158.0  \\
+16 & S330 & B & 0.7944 & 136652 & 0.790 & 240 & 331.0  \\
+17 & S365 & C & 0.7931 & 41631  & 1.016 & 240 & 136.0  \\
+18 & S308 & B & 0.7923 & 136998 & 0.735 & 240 & 387.5  \\
+19 & S143 & A & 0.7786 & 82787  & 0.875 & 240 & 103.0  \\
+20 & S284 & C & 0.7678 & 46597  & 1.024 & 240 & 101.8  \\
+21 & S040 & B & 0.7673 & 31905  & 0.986 & 240 & 102.0  \\
+22 & S151 & C & 0.7672 & 194498 & 0.730 & 240 & 542.8  \\
+23 & S346 & B & 0.7590 & 23240  & 0.941 & 240 & 86.0   \\
+24 & S294 & C & 0.7454 & 18842  & 1.034 & 240 & 70.0   \\
+25 & S364 & B & 0.7452 & 28763  & 0.991 & 240 & 79.0   \\
+26 & S367 & B & 0.7340 & 26335  & 0.953 & 240 & 55.8   \\
+27 & S244 & C & 0.7089 & 16406  & 0.965 & 240 & 42.0   \\
+28 & S218 & C & 0.6991 & 15483  & 1.050 & 240 & 32.0   \\
+29 & S080 & C & 0.6982 & 19237  & 1.019 & 240 & 28.0   \\
+30 & S266 & A & 0.6788 & 6519   & 1.160 & 240 & 25.0   \\
+31 & S123 & A & 0.6699 & 6449   & 1.056 & 240 & 22.0   \\
+32 & S055 & B & 0.6665 & 24041  & 0.748 & 240 & 53.0   \\
+33 & S189 & A & 0.6586 & 8892   & 1.022 & 151 & 52.0   \\
+34 & S139 & B & 0.6544 & 151862 & 0.854 & 222 & 9.0    \\
+35 & S007 & A & 0.6482 & 6948   & 1.034 & 240 & 16.0   \\
+36 & S005 & A & 0.6179 & 6912   & 1.057 & 107 & 62.0   \\
+37 & S003 & C & 0.6133 & 13138  & 0.920 & 191 & 10.0   \\
+38 & S374 & C & 0.6080 & 49224  & 1.013 & 240 & 2.0    \\
+39 & S140 & B & 0.5980 & 302047 & 0.628 & 219 & 3.0    \\
+40 & S395 & A & 0.5919 & 75843  & 0.719 & 74  & 88.0   \\
+41 & S348 & A & 0.5835 & 92421  & 0.553 & 194 & 18.0   \\
+42 & S338 & B & 0.5737 & 30109  & 0.789 & 204 & 3.0    \\
+43 & S292 & A & 0.5697 & 9160   & 0.828 & 90  & 49.2   \\
+44 & S114 & A & 0.5641 & 10931  & 0.750 & 229 & 4.0    \\
+45 & S307 & A & 0.5538 & 78196  & 0.767 & 171 & 1.0    \\
+46 & S037 & C & 0.5526 & 50686  & 0.749 & 157 & 3.0    \\
+47 & S273 & A & 0.5525 & 9484   & 0.882 & 90  & 19.0   \\
+48 & S078 & A & 0.5506 & 8553   & 0.844 & 101 & 22.0   \\
+49 & S086 & C & 0.5216 & 17949  & 0.596 & 206 & 3.0    \\
+50 & S291 & A & 0.5189 & 7984   & 0.593 & 219 & 4.0    \\
+\end{longtable}
+\subsection{模型稳健性分析}
+
+ 
+\textbf{1.权重扰动检验。}   对 CRITIC 权重施加 ±5\%、±10\%、±20\% 的均匀随机扰动各 200 次，重新计算综合得分并比较 Top-50 名单。结果如表\ref{权重扰动下的Top-50名单稳定性}所示：   
+    \begin{table}[H]
+    \centering
+    \caption{权重扰动下的Top-50名单稳定性}
+    \label{权重扰动下的Top-50名单稳定性}
+    \begin{tabular}{c c c}
+    \toprule
+    扰动幅度 & 平均重叠率 & 最差重叠率 \\
+    \midrule
+    ±5\%  & 0.997  & 0.98 \\
+    ±10\% & 0.9905 & 0.96 \\
+    ±20\% & 0.9812 & 0.96 \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+    \textbf{2.合成方法对照。} 在同一组 CRITIC 权重下，加权 TOPSIS 的 Top-50 体积覆盖率为 94.97\%，显著高于加权求和的 79.90\%。前者对极端集中数据的稳健性明显更好，验证了采用 TOPSIS 的必要性。
+
+    \textbf{3.留一指标检验。} 将某项指标权重置零后重新排名，观察 Top-50 名单变化：剔除产能贡献影响最大（重叠率 0.84），剔除履约率与连续性（0.96），剔除低位保障（0.98），剔除稳定性完全不改变名单（1.00）。稳定性指标的作用在于区分中段排名而非决定入选边界。
+
+\section{问题二模型建立与求解}
+\subsection{数据分析与处理}
+进入建模前，我们先对附件 1、附件 2 的数据进行了预处理，估计模型所需参数。
+\begin{enumerate}
+    \item \textbf{产品当量折算。} 为统一比较各类材料的供货能力，将供货量除以对应类别的消耗系数，折算为可支撑的产品当量：
+
+\begin{equation}
+E_t=\sum_{i=1}^{402}\frac{s_{it}}{c_{k(i)}}
+\tag{1}
+\end{equation}
+
+其中 $s_{it}$ 为供应商 $i$ 第 $t$ 周的供货量，$k(i)$ 为供应商 $i$ 的材料类别，$c_{k(i)}$ 为对应类别的单位产品消耗量。$E_t$ 表示第 $t$ 周全部供货可支撑的产品产量（m³ 产品）。
+
+对历史 240 周取均值，得 $\bar{E}\approx 27933$ m³，\textbf{低于满产需求 $P_0=28200$}。
+    \item \textbf{候选集筛选。}在问题一中，我们已经选出了50 家对保障生产最重要的供应商。因此我们选择这50家供应商作为问题二的候选集。
+    \item \textbf{历史平均供货量与履约率。} 按假设 1、2 计算每家候选供应商的历史平均供货量 $\bar{s}_i$——历史 240 周供货量的均值（m³/周）：
+\begin{equation}
+\bar{s}_i=\frac{1}{240}\sum_{w=1}^{240}s_{iw}
+\tag{3}
+\end{equation}
+其中 $s_{iw}$ 为供应商 $i$ 第 $w$ 周的供货量（m³），240 为历史总周数，$\bar{s}_i$ 即其周均供货量。
+以及履约率 $\phi_i$——历史总供货量与总订货量之比：
+\begin{equation}
+\phi_i=\frac{\sum_w s_{iw}\mathbb{1}[o_{iw}>0]}{\sum_w o_{iw}\mathbb{1}[o_{iw}>0]}
+\tag{4}
+\end{equation}
+其中 $o_{iw}$ 为供应商 $i$ 第 $w$ 周的订货量，$\mathbb{1}[\cdot]$ 为指示函数（括号内条件成立取 1、否则取 0）。
+
+\hspace*{2em}求得历史平均供货量合计约 18300 m³/周，履约率均值 $\bar\phi=0.891$。
+    \item \textbf{转运商损耗率。} 附件 2 中损耗率为 0 的单元格表示未运送，不可当作零损耗。转运商 $j$ 的损耗率代表值在其有运送的周上取均值：
+\begin{equation}
+\hat\lambda_j=\frac{1}{n_j^{\mathrm{ship}}}\sum_{w:\ell_{jw}>0}\ell_{jw},\qquad n_j^{\mathrm{ship}}=\sum_{w=1}^{240}\mathbb{1}[\ell_{jw}>0]
+\tag{5}
+\end{equation}
+其中 $\ell_{jw}$ 为转运商 $j$ 第 $w$ 周的运输损耗率，$n_j^{\mathrm{ship}}$ 为其有运送的周数，$\hat\lambda_j$ 即在这些供货周上损耗率的平均值。
+
+
+\end{enumerate}
+\subsection{最少供应商家数的确定}
+
+ 求"最少供应商家数"本质上是一个\textbf{组合优化问题}：要从 Q1 Top-50 候选中选出若干家，使其组合能满足满产需求，且家数最少。混合整数线性规划（MILP）是此类问题的标准工具：以 0-1 变量 $y_i$ 表示"是否选用"，把"最少家数"写成线性目标，把"组合能满足满产"写成线性约束，交给通用 MILP 求解器求解\cite{GYGC201205005}。它的优势在于\textbf{严格性}——最优解即为真正的最小家数，且求解器可证明该解的最优性。
+
+\subsubsection{目标函数}
+
+
+设 $y_i\in\{0,1\}$ 表示是否选用供应商 $i$（$y_i=1$ 表示选用），$x_i\ge0$ 为其每周订货量（m³）。目标是使被选供应商家数最小：
+\begin{equation}
+\min\;\sum_{i\in\mathcal{S}}y_i
+\tag{6}
+\end{equation}
+\noindent 其中 $y_i$ 为 0-1 决策变量，求和遍历候选集 $\mathcal{S}$ 全体 50 家。$\sum_i y_i$ 即被选供应商总数。
+
+
+\subsubsection{约束条件}
+\begin{itemize}
+    \item \textbf{满产约束}:供应商 $i$ 订货 $x_i$ 的期望供货量为 $x_i\phi_i$，扣除损耗后进入仓库的接收量为 $x_i\phi_i(1-\bar\lambda/100)$（除以 $c_{k(i)}$ 折算为产品当量）。一周内所有供应商的接收当量之和须不低于满产需求：
+\begin{equation}
+\sum_{i\in\mathcal{S}}\frac{x_i\phi_i(1-\bar\lambda/100)}{c_{k(i)}}\ge P_0
+\tag{7}
+\end{equation}
+其中 $\bar\lambda$ 为 8 家转运商损耗率的平均值（1.388\%），$(1-\bar\lambda/100)$ 为扣除损耗后的留存比例，$P_0=28200$ 为满产需求（m³ 产品/周）。
+
+    \item \textbf{能力约束}:订货量不超过每家供应商的超订上限，且仅当被选时可为正：
+\begin{equation}
+0\le x_i\le\bar{s}_i\cdot\beta_{i}\cdot y_i
+\tag{8}
+\end{equation}
+其中$\beta_{i}$为供应商 $i$ 的超订上限系数，当 $y_i=0$ 时右端为 0，强制 $x_i=0$。
+\end{itemize}
+
+
+
+\subsubsection{超订上限系数$\beta$的确定} 
+超订上限按"历史平均供货量 $÷$ 履约率"构造，即每家最多订到"其期望供货恰好恢复历史平均水平"的量。但 Top-50 的均值当量合计 26 512 m³，只有满产需求 28 200 的 94\%，即使全部订满也只够 94\%，故还需一个超订上限系数$\beta$把缺口补上。$\beta$由三个可解释的因子相乘：
+
+$$\beta=\underbrace{\frac{P_0}{\sum_i\bar{s}_i/c_{k(i)}}}_{\text{补满产缺口}=1.064}\times\underbrace{\frac{1}{1-\bar\lambda/100}}_{\text{补运输损耗}=1.014}\times\underbrace{\delta}_{\text{抗波动缓冲}}$$
+其中补满产缺口 $28200/26512=1.064$（历史均值只够满产 94\%，需订到均值之上 6.4\%），补损耗 $1/(1-1.388\%)=1.014$，取缓冲 $\delta=1/\phi=1.112$ 使方案在履约率下降约 10\% 时仍可行。三者相乘得 $\beta=1.20$。
+\noindent  \textbf{模型的求解}
+
+
+我们用 Python 的 PuLP 库建模，将式 (6) 的目标与式 (7)(8) 的约束逐条添加为线性表达式，0-1 变量 $y_i$ 声明为 `LpBinary`，订货量 $x_i$ 声明为非负连续变量，然后调用内置的 CBC 求解器（PULP\_CBC\_CMD）求解。
+
+求解得\textbf{最少供应商家数为 27 家}（A 类 9、B 类 8、C 类 10）。最优解对应期望供货当量：
+\begin{equation}
+\sum_{i\in\mathcal{S}^{\ast}}\frac{x_i^{\ast}\phi_i(1-\bar\lambda/100)}{c_{k(i)}}=28494\ge P_0
+\tag{9}
+\end{equation}
+\noindent 其中 $\mathcal{S}^{\ast}$ 为最优解选中的 27 家供应商集合，$x_i^{\ast}$ 为最优订货量。式 (9) 左端即这些供应商每周接收当量之和，为 28 494 m³，超出满产需求 28 200 m³。
+
+得到的27 家供应商为：S031、S037、S108、S131、S139、S140、S143、S151、S194、S229、S247、S268、S275、S282、S284、S306、S307、S308、S329、S330、S340、S348、S352、S356、S361、S374、S395。
+\subsection{最经济的订购方案}
+
+在确定 27 家供应商后，问题退化为"给每周每家的订货量定值，使成本最低且满足约束"。由于目标函数（式 10）和所有约束（式 11–13）关于订货量 $x_i$ 都是线性的，没有整数或非线性项，因此这是一个\textbf{线性规划（LP）}问题。
+
+\subsubsection{目标函数}
+
+
+在确定 27 家供应商后，制定 24 周最经济订购方案。因确定性参数与两周库存硬约束的稳态结构，每周方案相同，解单周模型即可。则总成本$Z$为采购与运输之和：
+\begin{equation}
+\min\;Z=\sum_{i\in\mathcal{S}^{\ast}}x_i\phi_i\rho_{k(i)}+\tau\sum_{i\in\mathcal{S}^{\ast}}x_i\phi_i
+\tag{10}
+\end{equation}
+\noindent 其中 $x_i\phi_i$ 为期望供货量。第一项为采购成本（期望供货量 $×$ 单价$\rho_{k(i)}$），第二项为运输成本（期望供货量 $×$ 单位运费$\tau$）。采购按实际供货量而非订货量计费，依据题面"该企业对供应商实际提供的原材料总是全部收购"。
+
+\subsubsection{约束条件}
+
+满产约束同式 (7)；超订上限：
+\begin{equation}
+0\le x_i\le\bar{s}_i\cdot\beta_i
+\tag{11}
+\end{equation}
+其中各符号含义同式 (8)，即订货量不超过每家供应商的超订上限$\beta_i$，此时所有被选供应商均可订货。
+
+转运总能力——每周总期望供货不超过 8 家转运商总运力：
+\begin{equation}
+\sum_{i\in\mathcal{S}^{\ast}}x_i\phi_i\le 8\times 6000=48000
+\tag{12}
+\end{equation}
+其中 $x_i\phi_i$ 为供应商 $i$ 的期望供货量，8 家转运商每家 6000 m³/周，右端 48 000 为每周转运总能力上限。
+\subsubsection{库存递推}
+
+两周库存硬约束通过库存递推方程实现。设 $I_t$ 为第 $t$ 周末库存（产品当量，m³），$R_t$ 为第 $t$ 周接收当量，$I_{t-1}$ 为第 $t-1$ 周末（即本周初）库存：
+\begin{equation}
+I_t=I_{t-1}+R_t-P_0,\qquad R_t=\sum_i\frac{x_i\phi_i(1-\bar\lambda/100)}{c_{k(i)}}
+\tag{13}
+\end{equation}
+其中式 (13) 第一式表示"本周末库存 $=$ 上周结余 $+$ 本周接收 $−$本周生产消耗"，第二式 $R_t$ 与式 (7) 相同，为各供应商接收当量之和。库存约束 $I_t\ge 2P_0$ 要求每周末至少留存两周生产需求。稳态下 $R_t=P_0$，故 $I_t\equiv 2P_0=56400$ m³，每周末库存恰好等于两周生产需求，缓冲精确绑定。这是"最经济"与"保障生产"的平衡点——库存下限推高了总订货量，但正是抗供货不确定性的保障。为确认该稳态结论，将式 (13) 逐周动态递推 24 周验证：期初 $I_0=56400$，每周接收当量 $R_t=28200.0$、消耗 $P_0=28200$，逐周计算得每周末库存恒为 56 400（最小 56 399.6 m³，为满产约束 $\ge$ 的浮点余量），全程未跌破两周下限，无缺料周。
+
+\subsubsection{模型求解}
+
+式 (10)–(13) 为线性规划。实现方式：同样用 PuLP 建模，订货量 $x_i$ 声明为非负连续变量，目标式 (10) 与约束式 (11)(12)(13) 逐条添加，调用 CBC 求解器。模型规模 27 个变量、约 30 条约束，求解得到的每周订货方案见附件 A，其关键结果如下。
+
+每周订货总量 $\sum_i x_i=21434.2$ m³，期望供货 $\sum_i x_i\phi_i=18750.8$ m³，接收当量 $R=P_0=28200$ m³，恰好满产。
+
+\textbf{补偿性订货的机制。}因为履约率均值 $\bar\phi=0.891$，要拿到满产所需当量，须订需求当量 $÷$ 履约率：
+\begin{equation}
+\frac{P_0}{\bar\phi(1-\bar\lambda/100)}\approx\frac{28200}{0.891\times0.986}\approx 31780\;\text{m}^3\ (\text{产品当量})
+\tag{14}
+\end{equation}
+其中 $P_0$ 为满产需求（产品当量），$\bar\phi$ 为平均履约率，$(1-\bar\lambda/100)$ 为扣除损耗后的留存比例。式 (14) 给出了为达到满产、考虑履约率与损耗后需订购的产品当量——由于履约率不足 1，所需订购当量超过实际需求，即"补偿性订货",图\ref{补偿性订货机制：履约率与损耗逐级扣减后恰好满产}展示了补偿性订货机制：履约率与损耗逐级扣减后恰好满产。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\textwidth]{pic/q2_compensatory_ordering.pdf}
+    \caption{补偿性订货机制：履约率与损耗逐级扣减后恰好满产}
+    \label{补偿性订货机制：履约率与损耗逐级扣减后恰好满产}
+\end{figure}
+\subsection{损耗最少的转运方案}
+\subsubsection{模型的选择与建立}
+
+
+转运分配是\textbf{带容量的装箱指派问题}：把 27 家供应商的货"装箱"到 8 家转运商，每家容量 6000 m³，一家供应商只进一个箱，最小化总损耗。因每家供应商的货不可拆分且损耗率固定，最优结构必然是"供货量大的先分、分给损耗率最低且有容量的转运商"，故直接采用贪心算法。
+
+贪心按"供货量降序、损耗率升序"装箱时，可能因装箱边界的偶然使低损耗转运商承运量反而更少。为了实现\textbf{"损耗率越低、承运量越大"}的直观最优结构，分配完成后按损耗率升序遍历实际承运的转运商，若相邻两家低损耗者承运量小于高损耗者，直至满足单调性。
+
+
+\subsubsection{求解结果}
+
+
+求解得到损耗率最低的 T3（0.186\%）、T6（0.544\%）、T2（0.921\%）承担 95.0\% 的运输量；损耗最高的 T7（2.079\%）、T5（2.890\%）一单未承运。后处理互换后，承运量按损耗率升序排列为 T3（5 982.0）> T6（5 932.8）> T2（5 897.4）> T8（938.6），满足"损耗率越低、承运量越多"。平均损耗率：
+\begin{equation}
+\bar\lambda_{\text{act}}=\frac{\sum_i s_i\hat\lambda_{\text{assign}[i]}}{\sum_i s_i}=0.5718\%
+\tag{16}
+\end{equation}
+其中 $\text{assign}[i]$ 为贪心（含后处理互换）分配给供应商 $i$ 的转运商。24 周总损耗 $0.5718\%\times 18\,750.8\times 24/100=2573.0$ m³，转运能力利用率 39.1\%。
+
+将 24 周承运量与同序的历史损耗率并列，可直观展示分配结果与损耗梯度的一致
+性（完整 24 周分配见附件 B）。
+
+
+\subsection{模型的稳健性分析}
+\subsubsection{履约率敏感性}
+对 27 家方案，将履约率整体缩放 $\phi_i\leftarrow\phi_i(1+\delta)$ 后重算满产当量。由式 (7)，满产当量 $E(\delta)$ 关于 $\delta$ 线性：
+\begin{equation}
+E(\delta)=\sum_{i\in\mathcal{S}^{\ast}}\frac{x_i^{\ast}\phi_i(1+\delta)(1-\bar\lambda/100)}{c_{k(i)}}
+\tag{17}
+\end{equation}
+其中 $\delta$ 为履约率变化率（如 $\delta=-0.05$ 表示履约率下降 5\%），$\mathcal{S}^{\ast}$ 与 $x_i^{\ast}$ 为最优解选中的供应商集合与订货量，其余符号同式 (7)。式 (17) 表明满产当量随 $\delta$ 线性变化，故可用简单插值得到任意 $\delta$ 下的当量。
+
+\begin{table}[H]
+\centering
+\caption{灵敏度分析结果}
+\label{灵敏度分析结果}
+\begin{tabular}{c r r}
+\toprule
+$\delta$ & $E(\delta)$ (m³) & 相对 PO \\
+\midrule
++10\% & 31\,344 & +11.1\% \\
++5\%  & 29\,919 & +6.1\%  \\
+0\%   & 28\,494 & +1.04\% \\
+-5\%  & 27\,070 & -4.0\%  \\
+-10\% & 25\,645 & -9.1\%  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+27 家方案余量为 \textbf{+1.04\%}，履约率下降 5\% 即跌破满产。这是“最小家数”的天性——模型求的是刚好够的集合，无冗余。
+
+如图3所示，左图展示了在履约率整体变化的情况下，最大可接受产品当量的变化，右图展示了超订系数β的大小对最终求得的最少供应商的数量的影响。
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\textwidth]{pic/q2_phi_sensitivity.pdf}
+    \caption{履约率敏感性分析}
+    \label{履约率敏感性分析}
+\end{figure}
+
+\subsubsection{超订系数敏感性}
+
+超订补缺系数 $\beta$ 从 1.08 到 1.40，最小家数由式 (6)–(8) 重解：
+
+\begin{table}[H]
+\centering
+\caption{不同超订系数下的最少供应商家数}
+\label{不同beta系数下的最少供应商家数}
+\begin{tabular}{>{\centering\arraybackslash}p{4cm} >{\centering\arraybackslash}p{4cm}}
+\toprule
+ $\beta$ & 最小家数 \\
+\midrule
+1.08 & 50 \\
+1.10 & 41 \\
+1.12 & 36 \\
+1.15 & 31 \\
+1.18 & 28 \\
+1.20 & 27 \\
+1.25 & 23 \\
+1.30 & 21 \\
+1.40 & 19 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+结论对超订系数较为敏感—— $\beta$ 从 1.20→1.18 使家数从 27 升为 28， $\beta$≤1.08 时需 50 家全选。 $\beta$=1.20 由补满产缺口、补损耗与缓冲三因子相乘得到，其中缓冲因子已按"履约率下降约 10\%。
+
+\subsubsection{损耗率代表敏感性}
+
+ 损耗率取供货周均值（$\bar\lambda=1.388\%$）时最小家数 27、满产当量 28 494；取供货周 p90（2.934\%）时，27 家集合满产当量降至 28 048，\textbf{跌破 28200 不可行}，需增加到 28 家,提示损耗风险不可忽视。
+
+
+
+\section{问题三模型建立与求解}
+
+\subsection{多目标处理：三层字典序与 ε–δ 双约束}
+订货模型按“最大化 A 类当量、最小化 C 类当量、最小化供应商数”的顺序逐层求解。前两层对应题面的类别偏好，第三层是控制管理复杂度的辅助目标。字典序无需主观设置加权系数；$\varepsilon$ 和 $\delta$ 允许为降低执行复杂度而小幅让步\cite{SPCY201501034}。这里ε和δ即为字典序求解中的“让步参数”ε允许A类贡献略低于其单层最大，δ 允许C类贡献略高于其单层最小，二者共同为第三层最小化供应商家数提供回旋余地。\cite{XTYD200209011}。
+
+\textbf{（1）第一层：最大化 A 类有效产品当量。}
+\begin{equation}
+\max\;E_A=\sum_{i\in\mathcal{S},k(i)=A}\frac{x_i\phi_i(1-\bar\lambda/100)}{0.60}
+\tag{19}
+\end{equation}
+
+\textbf{（2）约束条件。}
+
+与问题二相同的三类约束：满产等式、经验订货上限、转运总能力：
+\begin{equation}
+\sum_{i\in\mathcal{S}}\frac{x_i\phi_i(1-\bar\lambda/100)}{c_{k(i)}}=P_0
+\tag{20}
+\end{equation}
+\begin{equation}
+0\le x_i\le U_i=\bar{s}_i\cdot\beta,\qquad\forall i
+\tag{21}
+\end{equation}
+\begin{equation}
+\sum_{i\in\mathcal{S}}x_i\phi_i\le 8\times6000=48000
+\tag{22}
+\end{equation}
+
+满产约束取等式。若仅要求接收当量不低于 $P_0$，模型会额外订购 A 类并形成期末库存，从而虚增 A 类贡献。由 $R_t=P_0$ 和 $I_t=I_{t-1}+R_t-P_0$ 可得规划库存恒定（$R_t$ 为第 $t$ 周接收当量、$I_t$ 为第 $t$ 周末库存，均为产品当量，口径同问题二），模型中无需另设逐周库存变量。式 (19)–(22) 构成第一层线性规划，最优值记为 $E_A^{\ast}$。
+
+\textbf{（3）第二层：最小化 C 类有效产品当量。}
+\begin{equation}
+\min\;E_C=\sum_{i\in\mathcal{S},k(i)=C}\frac{x_i\phi_i(1-\bar\lambda/100)}{0.72}
+\tag{23}
+\end{equation}
+\begin{equation}
+\text{s.t.}\;E_A\ge(1-\varepsilon)E_A^{\ast}
+\tag{24}
+\end{equation}
+该约束把 A 类贡献保持在模型最大值的 $(1-\varepsilon)$ 倍以上；给定 $\varepsilon$ 后，第二层最优值记为 $E_C^{\ast}(\varepsilon)$。由于满产等式给出 $E_A+E_B+E_C=P_0$，最大化 A 只等价于最小化 $E_B+E_C$，并不等价于单独最小化 C，因此第二层目标仍有独立作用。
+
+\textbf{（4）第三层：最小化启用供应商家数。}
+
+ 引入 $y_i\in\{0,1\}$，增加连接约束 $0\le x_i\le U_i y_i$，并在 $E_A\ge(1-\varepsilon)E_A^{\ast}$、$E_C\le(1+\delta)E_C^{\ast}(\varepsilon)$ 下最小化 $\sum_i y_i$。在 $\varepsilon=0.5\%$ 时，$\delta=0.1\%$ 档最少需要 38 家；由可行域单调性，更严格的 $\delta=0$ 下 37 家同样不可行。放宽至 $\delta=1\%$ 后可降为 37 家。
+
+主方案中，$E_A^{\ast}=11\,006.789$、$E_C^{\ast}(0.5\%)=6\,113.970$；第三层规划值为 $E_A=10\,953.8\ge10\,951.8$、$E_C=6\,175.110=1.01E_C^{\ast}$，两项容忍约束均得到满足。
+
+\textbf{（5）转运分配。}
+
+订货方案确定后，沿用问题二的贪心与整组互换算法：按供货量降序处理供应商，优先分配给低损耗转运商，并满足单家转运商每周 6 000 m³ 的容量限制。
+\subsection{ε–δ 参数扫描与主方案选择}
+固定 $\delta=1\%$，对各 $\varepsilon$ 档求解字典序模型，得到：
+\begin{table}[H]
+\centering
+\caption{不同 $\varepsilon$ 取值下的分配后估计结果（$\delta=1\%$）}
+\label{不同取值下的分配后估计结果}
+\begin{tabular}{c r r r r r}
+\toprule
+$\varepsilon$ & $\widetilde{S}_{E_A}$ & $\widetilde{S}_{E_C}$ & 供应商数 & 损耗率 & 周成本（相对单位） \\
+\midrule
+0      & 11\,100    & 6\,224    & 38 & 0.5653\% & 22\,514.9 \\
+0.5\%  & \textbf{11\,043} & \textbf{6\,238} & \textbf{37} & \textbf{0.5652\%} & \textbf{22\,515.5} \\
+1\%    & 11\,035    & 6\,238    & 37 & 0.5652\% & 22\,515.6 \\
+2\%    & 11\,035    & 6\,238    & 37 & 0.5652\% & 22\,515.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+如图4进一步联合扫描 $\varepsilon$ 与 $\delta$，观察最少供应商数的变化：
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{pic/q3_epdel_joint.pdf}
+    \caption{$\varepsilon$ 与 $\delta$ 敏感性分析}
+    \label{1敏感性分析}
+\end{figure}
+    
+
+在已扫描的参数组合中，$(0.5\%,1\%)$ 是首次将供应商数由 38 家降至 37 家的组合；分配后估计的 A 类当量仅减少 57，成本和损耗基本不变。继续放宽至 $\varepsilon=1\%$、$\delta=2\%$ 时可降至 36 家，但会同时放宽两个类别目标。因此选取 $(0.5\%,1\%)$ 作为主方案。
+
+\subsection{主方案：37 家供应商的订购方案}
+
+主方案每周订货 21 468.8 m³，期望供货 18 583.2 m³；启用 A、B、C 类供应商分别为 18、14、5 家。A 类启用 Top-50 中的 18 家，B 类 14 家全部启用，C 类仅保留 5 家大供货量供应商。完整的 37 家名单与 24 周订购量见附件 A。
+
+\begin{table}[H]
+\renewcommand{\arraystretch}{1.3}
+\centering
+\caption{主方案的类别结构}
+\label{主方案的类别结构}
+\begin{tabular}{p{4.5cm} p{3cm} p{3cm} p{3cm}}
+\toprule
+口径 & A & B & C \\
+\midrule
+订货体积占比           & 34.7\% & 42.5\% & 22.8\% \\
+期望供货体积占比       & 35.9\% & 39.9\% & 24.3\% \\
+\textbf{接收产品当量占比} & \textbf{38.8\%} & \textbf{39.2\%} & \textbf{21.9\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{转运方案与损耗}
+按转运分配的方法分配转运商，完整 24 周方案见附件 B。
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.5}
+\caption{主方案的转运商分配}
+\label{主方案的转运商分配}
+\begin{tabular}{p{3cm} p{4cm} p{4cm} p{3cm}}
+\toprule
+转运商 & 周均承运量（m³） & 损耗率 & 承运占比 \\
+\midrule
+T3          & 6000.0 & 0.1861\% & 32.3\% \\
+T6          & 5989.0 & 0.5438\% & 32.2\% \\
+T2          & 5985.0 & 0.9214\% & 32.2\% \\
+T8          & 609.0  & 1.0103\% & 3.3\%  \\
+T1/T4/T5/T7 & 0      & ---      & 0      \\
+\bottomrule
+\end{tabular}
+\end{table}
+T3、T6、T2 合计承运 96.7\% 的运输量，方案平均损耗率为：
+\begin{equation}
+\bar\lambda_{\text{act}}=\frac{\sum_i q_i\hat\lambda_{a_i}}{\sum_i q_i}=0.5652\%
+\tag{25}
+\end{equation}
+\noindent 其中 $q_i=x_i\phi_i$ 为供应商 $i$ 的期望供货量，$a_i$ 为其分配到的转运商，$\hat\lambda_{a_i}$ 为该转运商的供货周平均损耗率。因此 $\bar\lambda_{\text{act}}$ 是按期望供货量加权的分配后估计损耗率。
+\subsection{模型的稳健性分析}
+\begin{table}[H]
+\centering
+\caption{外部参数敏感性结果}
+\label{外部参数敏感性结果}
+\begin{tabular}{p{5.8cm} p{6cm} p{4.2cm}}   % 三列固定宽度
+\toprule
+扰动 & 关键结果 & 结论 \\
+\midrule
+履约率整体下降 5\% & 接收当量降至 26\,790，较满产少 1\,410 & 无法同时维持满产与安全库存，需增订 \\
+已用 T2/T3/T6/T8 的承运量加权 p90 损耗率 1.465\% & 接收当量为 28\,179.6，较满产少 20.4 & 接近满产边界，不能叠加平均损耗情景的 +234 盈余 \\
+$\beta$=1.10/1.20/1.30 & A类上界为10090/11007/11924;\newline C类下界为 7954/6114/4273 & 类别结构对超订上限敏感 \\
+\bottomrule
+\end{tabular}
+\end{table}
+因此，主方案的主要风险不是转运能力不足，而是供应商履约率和可实现供货上限下降。11 007 仅是 Top-50、$\beta$=1.20 与规划损耗口径下的模型上界。
+\section{问题四模型建立与求解}
+\subsection{参数口径与求解框架}
+本问沿用问题二、三的参数估计结果，不再重复数据清洗过程。候选集取问题一筛选出的 Top-50 供应商\cite{Dickson1966}；$\bar{s}_i$ 为供应商 $i$ 的 240 周含零平均供货量，$\phi_i$ 为其历史总供货量与总订货量之比，经验订货上限为 $U_i=1.20\bar{s}_i/\phi_i$。供应商 $i$ 的订货量记为 $x_i$，期望供货量为 $s_i=x_i\phi_i$，所属原料类别为 $k(i)$，A、B、C 类单位产品消耗量 $c_{k(i)}$ 分别为 0.60、0.66、0.72 m³。
+
+规划阶段统一采用总平均损耗率 $\bar\lambda=1.388\%$ 计算保守接收当量；订货方案确定后，再用各转运商的历史活跃周平均损耗率 $\hat\lambda_j$ 评价执行效果。两种损耗口径分别用于产能规划和方案复算，不混合使用。模型求解依次包括最大产能、库存过渡和转运分配三个环节。
+
+\subsection{最大产能模型}
+\subsubsection{目标函数与约束条件}
+以周产能 $P$ 和各供应商订货量 $x_i$ 为决策变量，建立最大产能线性规划模型\cite{Dantzig1963}：
+\begin{equation}
+\max\ P=\sum_{i\in\mathcal S}\frac{x_i\phi_i(1-\bar\lambda/100)}{c_{k(i)}}.
+\tag{26}
+\end{equation}
+订货量不能超过经验上限，全部期望供货量不能超过 8 家转运商的总运力，因此有
+\begin{equation}
+0\le x_i\le U_i,\quad \forall i\in\mathcal S;\qquad
+\sum_{i\in\mathcal S}x_i\phi_i\le 8\times 6000=48\,000.
+\tag{27}
+\end{equation}
+式（26）—（27）先给出供应与总运力约束下的产能上界；§5.4 再构造满足“一家供应商由一家转运商承运”的整数分配，从而检验该上界能否实际达到。
+
+\subsubsection{模型求解与瓶颈判定}
+式（26）中每个 $x_i$ 的目标系数均为正。取 $x_i=U_i$ 时，Top-50 的期望供货量合计仅为 20\,892.4 m³/周，小于 48\,000 m³/周，总运力约束不紧。因此目标函数对每个 $x_i$ 单调递增，最优解为
+\begin{equation}
+x_i^{\ast}=U_i,\quad
+P_{\max}=\sum_{i\in\mathcal S}\frac{U_i\phi_i(1-\bar\lambda/100)}{c_{k(i)}}
+=31\,372.1\ \text{m³/周}.
+\tag{28}
+\end{equation}
+表\ref{最大产能模型的求解结果}展示了最大产能模型的求解结果。
+\begin{table}[H]
+\centering
+\caption{最大产能模型的求解结果}
+\label{最大产能模型的求解结果}
+\begin{tabular}{p{6cm} p{6cm}}
+\toprule
+\textbf{指标} & \textbf{结果} \\
+\midrule
+启用供应商数 & 50 家 \\
+每周期望供货量 & 20\,892.4 m³ \\
+转运总运力利用率 & 43.5\% \\
+最大周产能 $P_{\max}$ & 31\,372.1 m³ \\
+相对原产能 28\,200 的增量 & 3\,172.1 m³（11.2\%） \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Top50的供应商单家供应商的最大期望供货量为 1\,774.4 m³，小于单家转运商 6\,000 m³ 的容量；§5.4 给出的分配还能在总量上实现式（28）。由此可知，扩产瓶颈在供应商侧，31\,372.1 是当前 Top-50、$\text{mult}=1.20$ 和规划损耗率共同限定的可达上界。要达到该值，50 家供应商必须全部按经验上限订货，方案没有供应能力余量。
+
+\subsection{24 周订购方案与库存过渡}
+最大产能解唯一确定了订购方案：对任意 $t=1,2,\ldots,24$，均令 $x_{i,t}=U_i$。每周订货总量为 23\,907.9 m³，期望供货量为 20\,892.4 m³，按规划损耗折算的接收当量 $R_t$ 为 31\,372.1 m³。逐户订货量见附表 1，24 周计划见附件 A。
+
+问题二期末库存为 $I_0=56\,400$，只相当于两周原产能。为使扩产过程中周末库存始终不少于当周两周生产需求，设置
+\begin{equation}
+I_t=I_{t-1}+R_t-q_t,\qquad 0\le q_t\le P_{\max},\qquad I_t\ge 2q_t.
+\tag{29}
+\end{equation}
+题目未给出生产线爬坡速度和仓储成本，故本文不对达产时间作最优性声明，而给出一个满足式（29）的四级平稳过渡方案。
+
+\begin{table}[H]
+\centering
+\caption{库存递推与阶梯式排产（规划口径）}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{周次} & \textbf{周初库存} & \textbf{规划接收 $R_t$} & \textbf{生产量 $q_t$} & \textbf{周末库存} & \textbf{两周库存下限} \\
+\midrule
+第 1 周 & 56\,400 & 31\,372.1 & 28\,200 & 59\,572.1 & 56\,400 \\
+第 2 周 & 59\,572.1 & 31\,372.1 & 28\,200 & 62\,744.3 & 56\,400 \\
+第 3 周 & 62\,744.3 & 31\,372.1 & 29\,500 & 64\,616.4 & 59\,000 \\
+第 4 周 & 64\,616.4 & 31\,372.1 & 29\,500 & 66\,488.5 & 59\,000 \\
+第 5 周 & 66\,488.5 & 31\,372.1 & 30\,500 & 67\,360.7 & 61\,000 \\
+第 6 周 & 67\,360.7 & 31\,372.1 & 30\,500 & 68\,232.8 & 61\,000 \\
+第 7 周 & 68\,232.8 & 31\,372.1 & 30\,500 & 69\,104.9 & 61\,000 \\
+第 8 周 & 69\,104.9 & 31\,372.1 & 30\,500 & 69\,977.1 & 61\,000 \\
+第 9—24 周 & 69\,977.1 & 31\,372.1 & 31\,372.1 & 69\,977.1 & 62\,744.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+第 9 周起达到 31\,372.1 m³/周的新稳态，稳态库存为 69\,977.1 m³，相当于 2.23 周生产需求；24 周平均产量为 30\,806.4 m³/周，较原产能提高 9.2\%。进入稳态后，以 $2P_{\max}$ 为目标库存，可按:
+\begin{equation}
+R_{t+1}^{\mathrm{tar}}=\max\{0,\,P_{\max}+(2P_{\max}-I_t)\}
+\tag{30}
+\end{equation}
+计算下一周目标接收当量，并按基准订单的类别结构同比例调整订货量。若 $R_{t+1}^{\mathrm{tar}}>P_{\max}$，Top-50 内部已无追加空间，只能从候选集外补订或下调下一周产量。
+
+\subsection{转运分配模型}
+令 $z_{ij}=1$ 表示供应商 $i$ 由转运商 $j$ 承运，否则 $z_{ij}=0$。在期望供货量 $s_i=x_i^{\ast}\phi_i$ 已确定后，以估计损耗量最小为目标建立整数分配模型\cite{YunChou2013}：
+\begin{equation}
+\min\ L=\sum_{i\in\mathcal S}\sum_{j=1}^{8}s_i\frac{\hat\lambda_j}{100}z_{ij},
+\tag{31}
+\end{equation}
+\begin{equation}
+\sum_{j=1}^{8}z_{ij}=1,\quad
+\sum_{i\in\mathcal S}s_i z_{ij}\le 6000,\quad
+z_{ij}\in\{0,1\}.\tag{32}
+\end{equation}
+采用问题二、三的“供货量降序装载 + 低损耗优先 + 整组互换”算法求解，所得基准分配如表\ref{主方案的转运商分配}所示。
+\begin{table}[H]
+\centering
+\caption{主方案的转运商分配}
+\label{主方案的转运商分配}
+\begin{tabular}{c ccc}
+\toprule
+\textbf{转运商} & \textbf{周均承运量 (m³)} & \textbf{历史活跃周平均损耗率} & \textbf{承运占比} \\
+\midrule
+T3 & 5\,996.5 & 0.1861\% & 28.7\% \\
+T6 & 5\,993.7 & 0.5438\% & 28.7\% \\
+T2 & 5\,991.6 & 0.9214\% & 28.7\% \\
+T8 & 2\,910.5 & 1.0103\% & 13.9\% \\
+T1/T4/T5/T7 & 0 & --- & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+分配后的供货量加权损耗率为:
+\begin{equation}
+\bar\lambda_{\mathrm{act}}
+=100\times\frac{\sum_i\sum_j s_i(\hat\lambda_j/100)z_{ij}}{\sum_i s_i}
+=0.6144\%
+\tag{33}
+\end{equation}
+
+\subsection{模型的稳健性分析}
+\subsubsection{参数敏感性}
+产能上界主要受经验订货上限倍数和候选集影响。分别改变这两个设定并重新计算式（28），结果如下。
+\begin{table}[H]
+\centering
+\caption{产能上界的参数敏感性}
+\begin{tabular}{l r r}
+\toprule
+\textbf{参数变化} & \textbf{产能上界 (m³/周)} & \textbf{相对原产能变化} \\
+\midrule
+$\beta=1.10$ & 28\,757.8 & +2.0\% \\
+$\beta=1.20$ & 31\,372.1 & +11.2\% \\
+$\beta=1.30$ & 33\,986.5 & +20.5\% \\
+候选集扩大为全部 402 家（$\beta=1.20$） & 33\,055.0 & +17.2\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+$\beta$ 从 1.20 降至 1.10 时，产能上界下降 8.3\%，说明经验订货上限是结论的关键参数。全部 402 家的外推结果比 Top-50 高 1\,682.9 m³/周，表明 Top-50 覆盖了全体供应商外推能力的 94.9\%。因此，31\,372.1 是既定候选集和参数下的模型上界，不是供应系统不随口径变化的物理极限。
+\subsubsection{运行压力情景}
+\begin{table}[H]
+\centering
+\caption{满负荷方案的压力检验}
+\begin{tabularx}{\textwidth}{XXXX}   
+\toprule
+\textbf{压力情景} & \textbf{可支撑产能 } & \textbf{相对 $P_{\max}$ 的缺口} & \textbf{处置要求} \\
+\midrule
+履约率整体下降 5\% & 29\,803.5 & 1\,568.5 & 候选集外补订或降产 \\
+已用转运商损耗率取活跃周 p90 & 31\,350.0 & 22.1 & 候选集外小幅补订或短时降产 \\
+S229 断供，其余 Top-50 订满 & 28\,455.8 & 2\,916.3 & 引入替代供应商或显著降产 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+基准方案已令全部 50 家供应商达到经验订货上限，Top-50 内部没有补订余量，所以三个压力情景均使产能低于 31\,372.1。若企业要求任一供应商断供后仍维持满产，应在模型中加入 $N-1$ 可行性约束，并扩大候选集或降低目标产能。
+
+\section{AI工具使用声明}
+
+本参赛队在竞赛过程中使用了AI工具，主要用于语言润色和模型调试，详细使用
+材料见支撑材料。
+
+
+\bibliographystyle{gbt7714-numeric}
+\AtBeginEnvironment{thebibliography}{
+  \normalsize
+  \setlength{\itemsep}{10pt}
+  \setlength{\parskip}{0pt}
+  \setlength{\parsep}{0pt}
+  \setlength{\partopsep}{0pt}
+  \setlength{\topsep}{0pt}
+}
+\bibliography{sampleref}
+\newpage
+
+\appendix
+\section{支撑材料列表}
+\begin{center}
+    \small
+    \setlength{\tabcolsep}{6pt}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.50\textwidth}|>{\raggedright\arraybackslash}p{0.50\textwidth}|}
+    \hline
+    \textbf{文件名} & \textbf{说明} \\
+    \hline
+    {\ttfamily\footnotesize 2021\_C\_包凌恺\_周晗\_胡桐烨.pdf} & 论文 PDF 终稿 \\
+    \hline
+    {\ttfamily\footnotesize 2021\_C\_包凌恺\_周晗\_胡桐烨.tex} & 论文 \LaTeX{} 源文件 \\
+    \hline
+    {\ttfamily\footnotesize code/Q1/q1\_supplier\_importance.py} & 问题一求解程序（供应商重要性评估与 Top-50 筛选） \\
+    \hline
+    {\ttfamily\footnotesize code/Q2/q2\_figures.py} & 问题二求解程序（补偿性订购方案） \\
+    \hline
+    {\ttfamily\footnotesize code/Q3/q3\_epdel\_figure.py} & 问题三求解程序（Ep\&Del 分析） \\
+    \hline
+    {\ttfamily\footnotesize sampleref.bib} & 参考文献库 \\
+    \hline
+    {\ttfamily\footnotesize pic/q1\_score\_and\_weights.pdf} & 问题一结果图（供应商得分与权重分布） \\
+    \hline
+    {\ttfamily\footnotesize pic/q2\_compensatory\_ordering.pdf} & 问题二结果图（补偿性订购方案） \\
+    \hline
+    {\ttfamily\footnotesize pic/q2\_phi\_sensitivity.pdf} & 问题二敏感性分析图 \\
+    \hline
+    {\ttfamily\footnotesize pic/q3\_epdel\_joint.pdf} & 问题三结果图（Ep\&Del 联合分析） \\
+    \hline
+    \end{tabular}
+\end{center}
+
+\newpage
+
+
+
+\section{所有源代码}
+
+\subsection{问题一：供应商重要性评估与 Top-50 筛选}
+\subsubsection{\texttt{Q1/q1\_supplier\_importance.py}}
+\noindent\emph{说明}：402 家供应商保障生产重要性评价与 Top-50 筛选（5 指标 + CRITIC 赋权 + 加权 TOPSIS），生成供应商得分分布与权重图 q1\_score\_and\_weights 等 3 张图（420 行）。
+\begin{lstlisting}[style=cumcmPython]
+# -*- coding: utf-8 -*-
+from __future__ import annotations
+import json
+import platform
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+SEED = 20210913
+np.random.seed(SEED)
+ROOT = Path(__file__).resolve().parents[2]
+CLEAN = ROOT / "workspace" / "data_clean"
+RND = ROOT / "results" / "Q1" / "experiments" / "round1"
+for sub in ("tables", "figures", "metrics"):
+    (RND / sub).mkdir(parents=True, exist_ok=True)
+CONS = {"A": 0.60, "B": 0.66, "C": 0.72}
+TOP_K, CV_SHRINK_K, OVER_PENALTY, LOW_Q = 50, 8.0, 0.25, 25
+t_start = time.time()
+
+S = pd.read_csv(CLEAN / "supply_wide.csv", index_col=0)
+O = pd.read_csv(CLEAN / "order_wide.csv", index_col=0)
+cat = pd.read_csv(CLEAN / "supplier_category.csv", index_col=0)["category"]
+Sv, Ov = S.to_numpy(float), O.to_numpy(float)
+n, W = Sv.shape
+active = Sv > 0
+n_active = active.sum(axis=1)
+ck = np.array([CONS[cat[i]] for i in S.index])
+
+prod_contrib_raw = Sv.mean(axis=1) / ck
+u_prod = np.log1p(prod_contrib_raw)
+
+fulfil_ratio = np.zeros(n)
+for i in range(n):
+    m = Ov[i] > 0
+    if m.any() and Ov[i][m].sum() > 0:
+        fulfil_ratio[i] = Sv[i][m].sum() / Ov[i][m].sum()
+u_fulfil = np.where(fulfil_ratio <= 1.0, fulfil_ratio,
+                    np.maximum(0.0, 1.0 - OVER_PENALTY * (fulfil_ratio - 1.0)))
+u_cont = n_active / W
+
+cv = np.full(n, np.nan)
+for i in range(n):
+    v = Sv[i][active[i]]
+    if v.size >= 2 and v.mean() > 0:
+        cv[i] = v.std(ddof=1) / v.mean()
+cv_pop = float(np.nanmedian(cv))
+w_shrink = n_active / (n_active + CV_SHRINK_K)
+cv_shrunk = w_shrink * np.where(np.isnan(cv), cv_pop, cv) + (1 - w_shrink) * cv_pop
+u_stab = 1.0 / (1.0 + cv_shrunk)
+
+low_raw = np.array([np.percentile(Sv[i][active[i]], LOW_Q) if active[i].any() else 0.0
+                    for i in range(n)])
+u_low = np.log1p(low_raw)
+
+RAW = pd.DataFrame({
+    "prod_contrib": u_prod, "fulfil": u_fulfil, "continuity": u_cont,
+    "stability": u_stab, "low_guarantee": u_low,
+}, index=S.index)
+COLS = list(RAW.columns)
+
+RAW_UNTRANSFORMED = pd.DataFrame({
+    "mean_weekly_supply_m3": Sv.mean(axis=1),
+    "prod_contrib_m3_product": prod_contrib_raw,
+    "fulfil_ratio": fulfil_ratio,
+    "active_weeks": n_active,
+    "cv_active": cv,
+    "cv_shrunk": cv_shrunk,
+    f"p{LOW_Q}_active_m3": low_raw,
+    "total_supply_m3": Sv.sum(axis=1),
+    "category": cat.values,
+}, index=S.index)
+
+
+def minmax(df):
+    rng = (df.max() - df.min()).replace(0, np.nan)
+    return ((df - df.min()) / rng).fillna(0.0)
+
+
+def vector_norm(df):
+    d = np.sqrt((df.to_numpy(float) ** 2).sum(axis=0))
+    d[d == 0] = np.nan
+    return pd.DataFrame(df.to_numpy(float) / d, index=df.index, columns=df.columns).fillna(0.0)
+
+
+NM = minmax(RAW)
+
+
+def w_critic(df):
+    X = minmax(df)
+    sd = X.std(ddof=1)
+    conflict = (1.0 - X.corr(method="pearson")).sum(axis=0)
+    w = sd * conflict
+    return w / w.sum()
+
+
+def w_entropy(df):
+    X = minmax(df).replace(0, np.nan)
+    p = (X / X.sum()).fillna(0.0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        e = -(p * np.log(p.replace(0, np.nan))).sum() / np.log(len(df))
+    d = 1.0 - e
+    return d / d.sum()
+
+
+def w_equal(df):
+    return pd.Series(1.0 / df.shape[1], index=df.columns)
+
+
+WEIGHTS = {"critic": w_critic(RAW), "entropy": w_entropy(RAW), "equal": w_equal(RAW)}
+
+
+def agg_topsis(df, w):
+    V = vector_norm(df).to_numpy() * w[df.columns].to_numpy()
+    best, worst = V.max(axis=0), V.min(axis=0)
+    d_best = np.sqrt(((V - best) ** 2).sum(axis=1))
+    d_worst = np.sqrt(((V - worst) ** 2).sum(axis=1))
+    denom = d_best + d_worst
+    return pd.Series(np.where(denom > 0, d_worst / denom, 0.0), index=df.index)
+
+
+def agg_wsum(df, w):
+    return pd.Series(minmax(df).to_numpy() @ w[df.columns].to_numpy(), index=df.index)
+
+
+AGG = {"topsis": agg_topsis, "wsum": agg_wsum}
+scores = {f"{an}_{wn}": af(RAW, wv) for wn, wv in WEIGHTS.items() for an, af in AGG.items()}
+vol_total = pd.Series(Sv.sum(axis=1), index=S.index)
+scores["baseline_volume"] = vol_total
+MAIN = "topsis_critic"
+G = scores[MAIN]
+
+
+def topset(s, k=TOP_K):
+    return set(rank_stable(s).nsmallest(k).index)
+
+
+def rank_stable(s):
+    df = pd.DataFrame({"s": s, "v": vol_total}).sort_values(
+        ["s", "v"], ascending=[False, False], kind="mergesort")
+    return pd.Series(np.arange(1, len(df) + 1), index=df.index).reindex(s.index)
+
+
+RANK = rank_stable(G)
+top50 = RANK.nsmallest(TOP_K).index.tolist()
+print(f"[1/4] indicators + scores done  ({time.time()-t_start:.2f}s)", file=sys.stderr)
+
+rng = np.random.default_rng(SEED)
+
+
+def overlap(a, b):
+    return len(a & b) / TOP_K
+
+
+base_top = topset(G)
+stability = {}
+for pct in (0.05, 0.10, 0.20):
+    ovs = []
+    for _ in range(200):
+        w = WEIGHTS["critic"] * (1.0 + rng.uniform(-pct, pct, size=len(COLS)))
+        ovs.append(overlap(base_top, topset(agg_topsis(RAW, w / w.sum()))))
+    stability[f"weights_pm{int(pct*100)}pct"] = {
+        "trials": 200, "mean_overlap": round(float(np.mean(ovs)), 4),
+        "min_overlap": round(float(np.min(ovs)), 4)}
+
+combo_names = list(scores)
+cross = pd.DataFrame(index=combo_names, columns=combo_names, dtype=float)
+spearman = pd.DataFrame(index=combo_names, columns=combo_names, dtype=float)
+for a in combo_names:
+    for b in combo_names:
+        cross.loc[a, b] = overlap(topset(scores[a]), topset(scores[b]))
+        spearman.loc[a, b] = scores[a].corr(scores[b], method="spearman")
+
+loo = {}
+for c in COLS:
+    w = WEIGHTS["critic"].copy()
+    w[c] = 0.0
+    loo[c] = round(overlap(base_top, topset(agg_topsis(RAW, w / w.sum()))), 4)
+
+sp_raw = RAW.corr(method="spearman")
+red_pairs = [{"pair": f"{COLS[i]}~{COLS[j]}", "spearman": round(float(sp_raw.iloc[i, j]), 4)}
+             for i in range(len(COLS)) for j in range(i + 1, len(COLS))]
+max_abs_sp = max(abs(r["spearman"]) for r in red_pairs)
+
+Xv = NM.to_numpy()
+vif = {}
+for j, c in enumerate(COLS):
+    A = np.column_stack([np.ones(n), np.delete(Xv, j, axis=1)])
+    beta, *_ = np.linalg.lstsq(A, Xv[:, j], rcond=None)
+    resid = Xv[:, j] - A @ beta
+    sst = ((Xv[:, j] - Xv[:, j].mean()) ** 2).sum()
+    r2 = 1.0 - (resid ** 2).sum() / sst if sst > 0 else 0.0
+    vif[c] = round(float(1.0 / max(1e-12, 1.0 - r2)), 3)
+
+gv = G.to_numpy()
+srt = np.sort(gv)
+gini_score = float((2 * np.arange(1, n + 1) - n - 1).dot(srt) / (n * srt.sum()))
+degeneracy = {
+    "unique_scores": int(pd.Series(gv).round(10).nunique()),
+    "coefficient_of_variation": round(float(gv.std(ddof=1) / gv.mean()), 4),
+    "score_gini": round(gini_score, 4),
+    "ties_at_top50_boundary": int(np.isclose(gv, np.sort(gv)[::-1][TOP_K - 1]).sum()),
+    "top50_score_mass_share": round(float(np.sort(gv)[::-1][:TOP_K].sum() / gv.sum()), 4),
+}
+
+vol_cov = {k: round(float(100 * vol_total[list(topset(s))].sum() / vol_total.sum()), 2)
+           for k, s in scores.items()}
+cat_mix = {k: cat.loc[list(topset(s))].value_counts().to_dict() for k, s in scores.items()}
+print(f"[2/4] robustness done  ({time.time()-t_start:.2f}s)", file=sys.stderr)
+
+T = RND / "tables"
+full = pd.DataFrame({
+    "rank": RANK, "score_topsis_critic": G.round(6), "category": cat,
+}).join(RAW.round(6).add_prefix("idx_")).join(RAW_UNTRANSFORMED.drop(columns=["category"]).round(4))
+full = full.sort_values("rank")
+full.index.name = "supplier_id"
+full.to_csv(T / "q1_all_402_scores.csv", encoding="utf-8-sig")
+
+top_tbl = full.loc[top50, ["rank", "score_topsis_critic", "category", "total_supply_m3",
+                           "mean_weekly_supply_m3", "fulfil_ratio", "active_weeks",
+                           "cv_shrunk", f"p{LOW_Q}_active_m3"]].copy()
+top_tbl.columns = ["排名", "综合得分", "材料分类", "总供货量_m3", "周均供货量_m3",
+                   "履约率", "活跃周数", "收缩后CV", f"低位保障_p{LOW_Q}_m3"]
+top_tbl.index.name = "供应商ID"
+top_tbl.to_csv(T / "q1_top50.csv", encoding="utf-8-sig")
+
+pd.DataFrame(WEIGHTS).round(6).rename_axis("indicator").to_csv(T / "q1_weights.csv", encoding="utf-8-sig")
+cross.round(4).to_csv(T / "q1_scheme_top50_overlap.csv", encoding="utf-8-sig")
+spearman.round(4).to_csv(T / "q1_scheme_spearman.csv", encoding="utf-8-sig")
+pd.DataFrame(red_pairs).to_csv(T / "q1_indicator_redundancy.csv", index=False, encoding="utf-8-sig")
+sp_raw.round(4).to_csv(T / "q1_indicator_corr.csv", encoding="utf-8-sig")
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+for fam in ("Microsoft YaHei", "SimHei", "DejaVu Sans"):
+    try:
+        matplotlib.font_manager.findfont(fam, fallback_to_default=False)
+        plt.rcParams["font.sans-serif"] = [fam]
+        break
+    except Exception:
+        continue
+plt.rcParams["axes.unicode_minus"] = False
+plt.rcParams["pdf.fonttype"] = 42
+plt.rcParams["svg.fonttype"] = "none"
+F = RND / "figures"
+
+INDICATOR_ZH = {"prod_contrib": "产能贡献", "fulfil": "履约率", "continuity": "供货连续性",
+                "stability": "稳定性", "low_guarantee": "低位保障"}
+
+fig, ax = plt.subplots(1, 2, figsize=(13, 4.6))
+gs = np.sort(gv)[::-1]
+ax[0].plot(np.arange(1, n + 1), gs, lw=1.6, color="#2b6cb0")
+ax[0].axvline(TOP_K, ls="--", c="#c53030", lw=1.2)
+ax[0].annotate(f"第{TOP_K}名截断\n得分={gs[TOP_K-1]:.4f}", xy=(TOP_K, gs[TOP_K - 1]),
+               xytext=(TOP_K + 55, gs[TOP_K - 1] + 0.06),
+               arrowprops=dict(arrowstyle="->", color="#c53030", lw=1))
+ax[0].set_xlabel("排名"); ax[0].set_ylabel("综合得分（TOPSIS+CRITIC）")
+ax[0].set_title("供应商重要性得分分布")
+ax[0].grid(alpha=.3)
+
+w = WEIGHTS["critic"].sort_values()
+ax[1].barh(range(len(w)), w.to_numpy(), color="#2b6cb0")
+ax[1].set_yticks(range(len(w)))
+ax[1].set_yticklabels([INDICATOR_ZH.get(c, c) for c in w.index])
+for k, v in enumerate(w.to_numpy()):
+    ax[1].text(v + .004, k, f"{v:.3f}", va="center", fontsize=9)
+ax[1].set_xlabel("CRITIC 权重"); ax[1].set_title("指标权重")
+ax[1].set_xlim(0, float(w.max()) * 1.22); ax[1].grid(alpha=.3, axis="x")
+fig.tight_layout(); fig.savefig(F / "q1_score_and_weights.pdf", dpi=200); plt.close(fig)
+
+cv_plot = RAW_UNTRANSFORMED["cv_shrunk"].to_numpy()
+fig, ax = plt.subplots(figsize=(6.0, 4.2))
+sc = ax.scatter(RAW_UNTRANSFORMED["total_supply_m3"] + 1, cv_plot, c=gv, s=18,
+                cmap="viridis", alpha=.75)
+sel = RAW_UNTRANSFORMED.loc[top50]
+ax.scatter(sel["total_supply_m3"] + 1, sel["cv_shrunk"], facecolors="none",
+           edgecolors="#c53030", s=64, lw=1.3, label=f"入选前{TOP_K}名")
+ax.set_xscale("log"); ax.set_xlabel("总供货量（m³，对数）")
+ax.set_ylabel("收缩后变异系数"); ax.set_title("规模—稳定性平面上的入选情形")
+ax.legend(fontsize=9); ax.grid(alpha=.3)
+fig.colorbar(sc, ax=ax, fraction=.046, label="综合得分")
+fig.tight_layout(); fig.savefig(F / "q1_top50_scatter.pdf", dpi=200); plt.close(fig)
+
+fig, ax = plt.subplots(figsize=(6.0, 4.0))
+pert_labels = ["±5%", "±10%", "±20%"]
+pert_means = [stability[k]["mean_overlap"] for k in ("weights_pm5pct", "weights_pm10pct", "weights_pm20pct")]
+pert_mins = [stability[k]["min_overlap"] for k in ("weights_pm5pct", "weights_pm10pct", "weights_pm20pct")]
+ax.plot(range(3), pert_means, marker="o", ms=7, lw=2, color="#2b6cb0", label="平均重叠率")
+ax.plot(range(3), pert_mins, marker="s", ms=6, lw=1.5, ls="--", color="#c53030", label="最差重叠率")
+for i, (mu, mn) in enumerate(zip(pert_means, pert_mins)):
+    ax.annotate(f"{mu:.3f}", (i, mu), textcoords="offset points", xytext=(0, 9), ha="center", fontsize=9)
+    ax.annotate(f"{mn:.3f}", (i, mn), textcoords="offset points", xytext=(0, -13), ha="center", fontsize=9)
+ax.set_xticks(range(3)); ax.set_xticklabels(pert_labels)
+ax.set_xlabel("CRITIC 权重扰动幅度")
+ax.set_ylabel("Top-50 重叠率")
+ax.set_title("权重扰动下 Top-50 名单稳定性（200 次随机扰动）")
+ax.set_ylim(0.94, 1.005)
+ax.legend(fontsize=9); ax.grid(alpha=.3)
+fig.tight_layout(); fig.savefig(F / "q1_weight_perturbation.pdf", dpi=200); plt.close(fig)
+print("[3/4] tables + figures done  (含 3 张 PDF 论文图)", file=sys.stderr)
+
+elapsed = round(time.time() - t_start, 3)
+M = RND / "metrics"
+
+metrics = {
+    "weights": {k: {c: round(float(v[c]), 6) for c in COLS} for k, v in WEIGHTS.items()},
+    "indicator_redundancy": {"pairs": red_pairs, "max_abs_spearman": max_abs_sp, "vif": vif},
+    "degeneracy": degeneracy,
+    "stability_under_weight_perturbation": stability,
+    "leave_one_indicator_out_top50_overlap": loo,
+    "top50_overlap_matrix": {a: {b: round(float(cross.loc[a, b]), 4) for b in combo_names}
+                             for a in combo_names},
+    "spearman_matrix": {a: {b: round(float(spearman.loc[a, b]), 4) for b in combo_names}
+                        for a in combo_names},
+    "volume_coverage_pct": vol_cov,
+    "category_mix": cat_mix,
+    "increment_over_baseline": {
+        "top50_overlap_with_volume_baseline": round(overlap(base_top, topset(vol_total)), 4),
+        "suppliers_differing_from_baseline": TOP_K - len(base_top & topset(vol_total)),
+        "volume_coverage_main_pct": vol_cov[MAIN],
+        "volume_coverage_baseline_pct": vol_cov["baseline_volume"],
+    },
+}
+with open(M / "q1_metrics.json", "w", encoding="utf-8") as fh:
+    json.dump(metrics, fh, ensure_ascii=False, indent=2)
+
+promoted = sorted(base_top - topset(vol_total), key=lambda i: RANK[i])
+dropped = sorted(topset(vol_total) - base_top, key=lambda i: -vol_total[i])
+
+run_summary = {
+    "schema_version": 1,
+    "question_id": "Q1",
+    "round": 1,
+    "status": "SUCCESS",
+    "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    "approved_methods": [
+        {"id": "M_main", "role": "main_candidate",
+         "name": "5指标 + CRITIC赋权 + 加权TOPSIS",
+         "decision_ref": "methods/Q1/q1_decisions.jsonl:q1_method_choice"},
+        {"id": "M_base", "role": "usable_baseline", "name": "按总供货量降序取前50"},
+    ],
+    "comparison_variants": ["topsis_entropy", "topsis_equal", "wsum_critic",
+                            "wsum_entropy", "wsum_equal"],
+    "inputs": [
+        "workspace/data_clean/supply_wide.csv",
+        "workspace/data_clean/order_wide.csv",
+        "workspace/data_clean/supplier_category.csv",
+    ],
+    "parameters": {"seed": SEED, "top_k": TOP_K, "cv_shrink_k": CV_SHRINK_K,
+                   "over_penalty": OVER_PENALTY, "low_quantile": LOW_Q,
+                   "consume_rates": CONS},
+    "outputs": {
+        "tables": [f"results/Q1/experiments/round1/tables/{p.name}" for p in sorted(T.glob('*.csv'))],
+        "figures": [f"results/Q1/experiments/round1/figures/{p.name}" for p in sorted(F.glob('*.pdf'))],
+        "metrics": ["results/Q1/experiments/round1/metrics/q1_metrics.json"],
+    },
+    "metric_summary": {
+        "suppliers_scored": int(n),
+        "weeks_used": int(W),
+        "main_scheme": MAIN,
+        "critic_weights": {c: round(float(WEIGHTS['critic'][c]), 4) for c in COLS},
+        "score_cv": degeneracy["coefficient_of_variation"],
+        "unique_scores": degeneracy["unique_scores"],
+        "ties_at_cut": degeneracy["ties_at_top50_boundary"],
+        "top50_overlap_with_baseline": metrics["increment_over_baseline"]["top50_overlap_with_volume_baseline"],
+        "volume_coverage_pct": vol_cov[MAIN],
+        "volume_coverage_baseline_pct": vol_cov["baseline_volume"],
+        "stability_weights_pm5pct_mean_overlap": stability["weights_pm5pct"]["mean_overlap"],
+        "stability_weights_pm20pct_mean_overlap": stability["weights_pm20pct"]["mean_overlap"],
+        "max_abs_indicator_spearman": max_abs_sp,
+        "max_vif": max(vif.values()),
+        "promoted_vs_baseline": promoted,
+        "dropped_vs_baseline": dropped,
+    },
+    "seed": SEED,
+    "environment": {"python": platform.python_version(), "numpy": np.__version__,
+                    "pandas": pd.__version__, "platform": platform.platform()},
+    "runtime_seconds": elapsed,
+    "warnings": [],
+    "fallback_triggered": False,
+}
+if degeneracy["ties_at_top50_boundary"] > 1:
+    run_summary["warnings"].append(
+        f"{degeneracy['ties_at_top50_boundary']} suppliers tie at the top-50 cut; stable tiebreak by total volume then ID applied")
+if vol_cov[MAIN] < 90.0:
+    run_summary["warnings"].append(
+        f"main scheme top-50 covers only {vol_cov[MAIN]}% of historical volume vs baseline {vol_cov['baseline_volume']}%")
+
+with open(RND / "run_summary.json", "w", encoding="utf-8") as fh:
+    json.dump(run_summary, fh, ensure_ascii=False, indent=2)
+
+print(f"[4/4] wrote run_summary.json  ({elapsed}s)", file=sys.stderr)
+print("\n=== CRITIC weights ===")
+for c in COLS:
+    print(f"  {c:15s} critic={WEIGHTS['critic'][c]:.4f}  entropy={WEIGHTS['entropy'][c]:.4f}  equal={WEIGHTS['equal'][c]:.4f}")
+print(f"\n=== degeneracy ===\n  {degeneracy}")
+print(f"\n=== redundancy: max|spearman|={max_abs_sp}  max VIF={max(vif.values())}")
+for r in red_pairs:
+    print(f"    {r['pair']:32s} {r['spearman']:7.4f}")
+print(f"\n=== stability ===")
+for k, v in stability.items():
+    print(f"  {k}: mean={v['mean_overlap']}  min={v['min_overlap']}")
+print(f"\n=== increment over baseline ===")
+print(f"  top50 overlap with volume ranking : {metrics['increment_over_baseline']['top50_overlap_with_volume_baseline']}")
+print(f"  differing suppliers               : {metrics['increment_over_baseline']['suppliers_differing_from_baseline']}")
+print(f"  volume coverage main / baseline   : {vol_cov[MAIN]}% / {vol_cov['baseline_volume']}%")
+print(f"  category mix (main)               : {cat_mix[MAIN]}")
+print(f"\n  promoted vs baseline: {promoted}")
+print(f"  dropped  vs baseline: {dropped}")
+print(f"\n=== top-10 ===")
+print(top_tbl.head(10).to_string())
+if run_summary["warnings"]:
+    print("\nWARNINGS:")
+    for w_ in run_summary["warnings"]:
+        print("  -", w_)
+\end{lstlisting}
+
+\subsection{问题二：订购方案关键图渲染}
+\subsubsection{\texttt{Q2/q2\_figures.py}}
+\noindent\emph{说明}：Q2 论文图渲染：补偿性订货规划链、转运负载与损耗梯度、履约率/超订系数敏感性，生成 q2\_phi\_sensitivity 等 3 张图（411 行）。
+\begin{lstlisting}[style=cumcmPython]
+# -*- coding: utf-8 -*-
+from __future__ import annotations
+import json
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter, MultipleLocator
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+CLEAN = ROOT / "workspace" / "data_clean"
+ROUND = ROOT / "results" / "Q2" / "experiments" / "round1"
+TABLES = ROUND / "tables"
+OUT = ROUND / "figures"
+P0 = 28_200.0
+CONSUMPTION = {"A": 0.60, "B": 0.66, "C": 0.72}
+BLUE = "#1f64b5"
+RED = "#be1f1b"
+GREEN = "#23804a"
+INK = "#111111"
+GRAY = "#566177"
+GRID = "#e5e7eb"
+
+
+def configure_style():
+    for fam in ("Microsoft YaHei", "SimHei", "DejaVu Sans"):
+        try:
+            matplotlib.font_manager.findfont(fam, fallback_to_default=False)
+            plt.rcParams["font.sans-serif"] = [fam]
+            break
+        except Exception:
+            continue
+    plt.rcParams.update({
+        "axes.unicode_minus": False,
+        "pdf.fonttype": 42,
+        "svg.fonttype": "none",
+        "font.size": 12,
+        "axes.linewidth": 1.0,
+        "axes.edgecolor": INK,
+        "axes.labelcolor": INK,
+        "xtick.color": INK,
+        "ytick.color": INK,
+        "xtick.major.size": 6,
+        "ytick.major.size": 6,
+        "figure.facecolor": "white",
+        "axes.facecolor": "white",
+    })
+
+
+def fmt_int(value):
+    return f"{value:,.0f}".replace(",", " ")
+
+
+def fmt_1(value):
+    return f"{value:,.1f}".replace(",", " ")
+
+
+def save_fig(fig, stem):
+    OUT.mkdir(parents=True, exist_ok=True)
+    fig.savefig(OUT / f"{stem}.pdf", facecolor="white")
+    plt.close(fig)
+
+
+def load_inputs():
+    supply = pd.read_csv(CLEAN / "supply_wide.csv", index_col=0)
+    order_history = pd.read_csv(CLEAN / "order_wide.csv", index_col=0)
+    category = pd.read_csv(CLEAN / "supplier_category.csv", index_col=0)["category"]
+    loss_history = pd.read_csv(CLEAN / "loss_rate_wide.csv", index_col=0)
+    attachment_a = pd.read_csv(TABLES / "q2_attachment_A.csv", index_col=0)
+    attachment_b = pd.read_csv(TABLES / "q2_attachment_B.csv", index_col=0)
+    ordering_figure = pd.read_csv(TABLES / "q2_figure1_compensatory_ordering.csv")
+    transporter_figure = pd.read_csv(TABLES / "q2_figure2_transporter_allocation.csv")
+    phi_figure = pd.read_csv(TABLES / "q2_figure3_phi_sensitivity.csv")
+    with open(TABLES / "q2_plot_data.json", encoding="utf-8") as handle:
+        plot_data = json.load(handle)
+
+    supply = supply.apply(pd.to_numeric, errors="raise")
+    order_history = order_history.apply(pd.to_numeric, errors="raise")
+    attachment_a = attachment_a.apply(pd.to_numeric, errors="coerce").fillna(0.0)
+    attachment_b = attachment_b.apply(pd.to_numeric, errors="coerce").fillna(0.0)
+    numeric_loss = loss_history.apply(pd.to_numeric, errors="coerce")
+    loss_rates = numeric_loss.where(numeric_loss > 0).mean(axis=1)
+    return {
+        "supply": supply,
+        "order_history": order_history,
+        "category": category,
+        "loss_rates": loss_rates,
+        "attachment_a": attachment_a,
+        "attachment_b": attachment_b,
+        "plot_data": plot_data,
+        "ordering_figure": ordering_figure,
+        "transporter_figure": transporter_figure,
+        "phi_figure": phi_figure,
+    }
+
+
+def derive_plan(data):
+    supply = data["supply"]
+    order_history = data["order_history"]
+    category = data["category"]
+    loss_rates = data["loss_rates"]
+    attachment_a = data["attachment_a"]
+    attachment_b = data["attachment_b"]
+
+    weekly_order = attachment_a.iloc[:, 0]
+    weekly_order = weekly_order[weekly_order > 0]
+    supply_values = supply.to_numpy(float)
+    order_values = order_history.to_numpy(float)
+    row_index = {supplier: i for i, supplier in enumerate(supply.index)}
+    fulfilment = {}
+    for supplier in weekly_order.index:
+        row = row_index[supplier]
+        active_order = order_values[row] > 0
+        denominator = order_values[row, active_order].sum()
+        fulfilment[supplier] = supply_values[row, active_order].sum() / denominator
+
+    expected_supply = pd.Series(
+        {supplier: weekly_order[supplier] * fulfilment[supplier]
+         for supplier in weekly_order.index})
+    order_pe = sum(weekly_order[supplier] / CONSUMPTION[category[supplier]]
+                   for supplier in weekly_order.index)
+    supply_pe = sum(expected_supply[supplier] / CONSUMPTION[category[supplier]]
+                    for supplier in weekly_order.index)
+    planning_loss_rate = float(loss_rates.mean())
+    planning_received_pe = sum(
+        expected_supply[supplier] * (1 - planning_loss_rate / 100) / CONSUMPTION[category[supplier]]
+        for supplier in weekly_order.index)
+
+    transporters = [str(value) for value in loss_rates.index]
+    assignments_by_week = []
+    weekly_load_rows = []
+    for week in range(24):
+        week_columns = attachment_b.columns[week * 8: (week + 1) * 8]
+        assignment = {}
+        loads = {transporter: 0.0 for transporter in transporters}
+        for supplier in weekly_order.index:
+            values = attachment_b.loc[supplier, week_columns]
+            positive = values[values > 0]
+            transporter = next(item for item in transporters
+                               if str(positive.index[0]).endswith(item))
+            assignment[supplier] = transporter
+            loads[transporter] += float(positive.iloc[0])
+        assignments_by_week.append(assignment)
+        weekly_load_rows.append(loads)
+    weekly_loads = pd.DataFrame(weekly_load_rows)
+    assignment = assignments_by_week[0]
+    actual_received_pe = sum(
+        expected_supply[supplier] * (1 - float(loss_rates[assignment[supplier]]) / 100)
+        / CONSUMPTION[category[supplier]]
+        for supplier in weekly_order.index)
+    total_supply = float(expected_supply.sum())
+    actual_loss_rate = sum(
+        expected_supply[supplier] * float(loss_rates[assignment[supplier]])
+        for supplier in weekly_order.index) / total_supply
+
+    transport = pd.DataFrame({
+        "transporter": transporters,
+        "weekly_load_m3": weekly_loads.mean(axis=0).reindex(transporters).to_numpy(float),
+        "loss_rate_pct": loss_rates.reindex(transporters).to_numpy(float),
+    }).sort_values(["loss_rate_pct", "transporter"], ignore_index=True)
+    transport["active"] = transport["weekly_load_m3"] > 1e-6
+
+    return {
+        "order_pe": order_pe,
+        "supply_pe": supply_pe,
+        "planning_received_pe": planning_received_pe,
+        "actual_received_pe": actual_received_pe,
+        "planning_loss_rate": planning_loss_rate,
+        "actual_loss_rate": actual_loss_rate,
+        "transport": transport,
+    }
+
+
+def fig_compensatory_ordering(plan, data):
+    ordering = data["ordering_figure"]
+    order_pe, supply_pe, planning_received = ordering["product_equivalent_m3"].to_numpy(float)
+    actual_received = float(plan["actual_received_pe"])
+
+    fig, (ax_chain, ax_compare) = plt.subplots(1, 2, figsize=(18, 20 / 3))
+    fig.subplots_adjust(left=0.095, right=0.955, bottom=0.18, top=0.88, wspace=0.40)
+
+    stages = ordering["stage"].tolist()
+    values = np.array([order_pe, supply_pe, planning_received])
+    y = np.array([2, 1, 0])
+    ax_chain.plot(values, y, lw=1.4, color=BLUE, zorder=1)
+    ax_chain.scatter(values[:2], y[:2], s=150, color=BLUE, edgecolor="white",
+                     linewidth=1.2, zorder=3)
+    ax_chain.scatter(planning_received, 0, s=145, facecolor="white", edgecolor=BLUE,
+                     linewidth=1.3, zorder=4)
+    ax_chain.axvline(P0, ls=(0, (5, 4)), c=BLUE, lw=1.15)
+    for value, yi in zip(values, y):
+        ax_chain.text(value + 155, yi + (0.18 if yi else 0.02), fmt_1(value), ha="left",
+                      va="center" if yi == 0 else "bottom", fontsize=17, color=INK)
+    ax_chain.annotate(f"履约扣减  {fmt_1(order_pe - supply_pe)}", xy=(30_720, 1.50),
+                      xytext=(30_720, 1.75),
+                      arrowprops=dict(arrowstyle="-|>", color=RED, lw=1.1),
+                      color=RED, ha="center", va="bottom", fontsize=17)
+    ax_chain.annotate(f"规划损耗  {fmt_1(supply_pe - planning_received)}",
+                      xy=(28_270, 0.35), xytext=(28_620, 0.35),
+                      arrowprops=dict(arrowstyle="-|>", color=RED, lw=1.1),
+                      color=RED, ha="left", va="center", fontsize=17)
+    ax_chain.text(P0 + 195, -0.36, "满产线 28 200", color=BLUE, ha="left",
+                  va="center", fontsize=17)
+    ax_chain.set_yticks(y, stages)
+    ax_chain.set_ylim(-0.50, 2.50)
+    ax_chain.set_xlim(27_600, 33_000)
+    ax_chain.xaxis.set_major_locator(MultipleLocator(1_000))
+    ax_chain.xaxis.set_major_formatter(FuncFormatter(lambda value, _: fmt_int(value)))
+    ax_chain.set_xlabel("产品当量 (m³/周)", labelpad=17, fontsize=20)
+    ax_chain.tick_params(axis="both", labelsize=17)
+    ax_chain.grid(color=GRID, linestyle="--", linewidth=0.7, alpha=0.82)
+    ax_chain.set_axisbelow(True)
+
+    labels = ["平均损耗规划", "低损耗转运执行"]
+    compare_y = np.arange(len(labels))
+    ax_compare.axvline(P0, ls=(0, (5, 4)), c=RED, lw=1.15)
+    ax_compare.hlines(compare_y[1], P0, actual_received, color=GREEN,
+                      linewidth=2.7, zorder=2)
+    ax_compare.scatter(actual_received, 1, s=155, color=GREEN, edgecolor="white",
+                       linewidth=1.2, zorder=3)
+    ax_compare.scatter(planning_received, 0, s=145, facecolor="white", edgecolor=GRAY,
+                       linewidth=1.3, zorder=3)
+    ax_compare.set_yticks(compare_y, labels)
+    ax_compare.set_ylim(-0.65, 1.75)
+    ax_compare.set_xlim(28_100, 28_500)
+    ax_compare.xaxis.set_major_locator(MultipleLocator(100))
+    ax_compare.xaxis.set_major_formatter(FuncFormatter(lambda value, _: fmt_int(value)))
+    ax_compare.set_xlabel("接收产品当量 (m³/周)", labelpad=17, fontsize=20)
+    ax_compare.tick_params(axis="both", labelsize=17)
+    ax_compare.grid(color=GRID, linestyle="--", linewidth=0.7, alpha=0.82)
+    ax_compare.set_axisbelow(True)
+    ax_compare.text(planning_received + 14, 0, fmt_1(planning_received), va="center",
+                    ha="left", color=GRAY, fontsize=17)
+    ax_compare.text(actual_received, 0.84, fmt_1(actual_received), va="center",
+                    ha="center", color=GREEN, fontsize=17)
+    ax_compare.text(P0 + 12, 1.60, "满产线 28 200", color=RED, ha="left",
+                    va="center", fontsize=17)
+    bracket_y = 1.16
+    bracket_left = P0 + 125
+    ax_compare.hlines(bracket_y, bracket_left, actual_received, color=GREEN,
+                      linestyle=(0, (4, 3)), linewidth=1.1)
+    ax_compare.vlines([bracket_left, actual_received], bracket_y - 0.055, bracket_y,
+                      color=GREEN, linestyle=(0, (4, 3)), linewidth=1.1)
+    ax_compare.text((bracket_left + actual_received) / 2, 1.25,
+                    f"执行余量  +{fmt_1(actual_received - P0)}", color=GREEN,
+                    ha="center", va="bottom", fontsize=17)
+
+    save_fig(fig, "q2_compensatory_ordering")
+
+
+def fig_transporter_allocation(plan, data):
+    transport = data["transporter_figure"]
+    actual_loss_rate = float(plan["actual_loss_rate"])
+    transport = transport.copy()
+    transport["weekly_load_m3"] = transport["volume_24w_m3"] / 24
+    transport = transport.sort_values(["loss_rate_pct", "transporter"], ignore_index=True)
+    transport["active"] = transport["status"].eq("active")
+
+    y = np.arange(len(transport))
+    active = transport["active"].to_numpy(bool)
+    load = transport["weekly_load_m3"].to_numpy(float)
+    loss = transport["loss_rate_pct"].to_numpy(float)
+
+    template_blue = "#0051B1"
+    template_light_grey = "#C8C9CE"
+    template_muted = "#8A8F99"
+    template_grid = "#B8B8B8"
+    colors = np.where(active, template_blue, template_light_grey)
+    fig, (ax_load, ax_loss) = plt.subplots(1, 2, figsize=(14.25, 8.0), sharey=True,
+                                           gridspec_kw={"width_ratios": [1.0, 1.14]})
+    fig.subplots_adjust(left=0.10, right=0.96, bottom=0.15, top=0.88, wspace=0.085)
+
+    bars = ax_load.barh(y, load, height=0.62, color=colors, edgecolor="none")
+    ax_load.set_xlim(0, 8_000)
+    ax_load.xaxis.set_major_locator(MultipleLocator(2_000))
+    ax_load.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:,.0f}".replace(",", " ")))
+    ax_load.set_yticks(y, transport["transporter"], fontsize=20)
+    ax_load.invert_yaxis()
+    ax_load.set_xlabel("周均承运量（m³/周）", fontsize=20, labelpad=16)
+    ax_load.set_title("转运负载与容量校验", fontsize=25, pad=20)
+    ax_load.tick_params(axis="x", labelsize=18, width=1.25, length=7, pad=8)
+    ax_load.tick_params(axis="y", width=0, pad=20)
+    for s in ("top", "left"):
+        ax_load.spines[s].set_color(template_grid)
+        ax_load.spines[s].set_linewidth(0.9)
+    ax_load.spines["right"].set_color("#6E6E6E")
+    ax_load.spines["right"].set_linewidth(1.1)
+    ax_load.spines["right"].set_linestyle((0, (6, 4)))
+    ax_load.spines["bottom"].set_linewidth(1.1)
+    for bar, value, is_active in zip(bars, load, active):
+        y_center = bar.get_y() + bar.get_height() / 2
+        if is_active:
+            ax_load.text(value + 240, y_center, fmt_1(value), va="center", ha="left",
+                         fontsize=19, color="black", clip_on=False)
+        else:
+            ax_load.text(240, y_center, "未使用", va="center", ha="left",
+                         fontsize=19, color=template_muted)
+
+    ax_loss.hlines(y, 0.0, loss, color=colors, linewidth=2.4)
+    ax_loss.scatter(loss, y, s=145, color=colors, edgecolors="none", zorder=3)
+    ax_loss.axvline(actual_loss_rate, color="#80AEE3", linewidth=1.4,
+                    linestyle=(0, (6, 3)), zorder=0)
+    ax_loss.set_xlim(0, 3.35)
+    ax_loss.xaxis.set_major_locator(MultipleLocator(0.5))
+    ax_loss.set_xlabel("活跃周平均损耗率（%）", fontsize=20, labelpad=16)
+    ax_loss.set_title("历史损耗梯度", fontsize=25, pad=20)
+    ax_loss.tick_params(axis="x", labelsize=18, width=1.25, length=7, pad=8)
+    ax_loss.tick_params(axis="y", left=False, labelleft=False)
+    for s in ("top", "left"):
+        ax_loss.spines[s].set_color(template_grid)
+        ax_loss.spines[s].set_linewidth(0.9)
+    ax_loss.spines["right"].set_visible(False)
+    ax_loss.spines["bottom"].set_linewidth(1.1)
+    for yi, value in zip(y, loss):
+        ax_loss.text(value + 0.16, yi, f"{value:.3f}%", va="center", ha="left",
+                     fontsize=19, color="black", clip_on=False)
+
+    save_fig(fig, "q2_transporter_allocation")
+
+
+def fig_phi_sensitivity(data):
+    plot_data = data["plot_data"]
+    phi = data["phi_figure"]
+    phi = phi.sort_values("delta_pct")
+    beta_rows = [(float(mult), float(count))
+                 for mult, count in plot_data["fig6_over_sens"].items()]
+    beta = pd.DataFrame(beta_rows, columns=["beta", "minimum_count"]).sort_values("beta")
+
+    fig, (ax_phi, ax_beta) = plt.subplots(1, 2, figsize=(18, 20 / 3))
+    fig.subplots_adjust(left=0.09, right=0.97, bottom=0.15, top=0.90, wspace=0.18)
+
+    x = phi["delta_pct"].to_numpy(float)
+    y = phi["full_production_equivalent_m3"].to_numpy(float)
+    feasible = y >= P0
+    ax_phi.axhspan(24_500, P0, color=RED, alpha=0.06)
+    ax_phi.axhline(P0, ls="--", c=RED, lw=1.2)
+    ax_phi.plot(x, y, lw=1.6, color=BLUE, zorder=2)
+    ax_phi.scatter(x, y, s=75, color=np.where(feasible, BLUE, RED), edgecolor="white",
+                   linewidth=0.8, zorder=3)
+    ax_phi.set_xlim(-10.5, 11.3)
+    ax_phi.set_ylim(25_000, 32_000)
+    ax_phi.set_xticks(x, [f"{value:+.0f}%" if value else "0%" for value in x])
+    ax_phi.yaxis.set_major_locator(MultipleLocator(1_000))
+    ax_phi.yaxis.set_major_formatter(FuncFormatter(lambda value, _: fmt_int(value)))
+    ax_phi.set_xlabel("履约率整体变化", labelpad=17, fontsize=20)
+    ax_phi.set_ylabel("最大可接收产品当量 (m³/周)", labelpad=17, fontsize=20)
+    ax_phi.tick_params(axis="both", labelsize=20)
+    ax_phi.grid(color=GRID, linestyle="--", linewidth=0.7, alpha=0.82, axis="y")
+    ax_phi.set_axisbelow(True)
+    nominal = phi.loc[phi["delta_pct"].eq(0)].iloc[0]
+    ax_phi.annotate(f"名义余量 +{fmt_int(nominal['full_production_equivalent_m3'] - P0)}",
+                    xy=(0, nominal["full_production_equivalent_m3"]), xytext=(2.55, 28_900),
+                    arrowprops=dict(arrowstyle="->", color=GRAY, lw=1),
+                    color=BLUE, fontsize=18, ha="left")
+    ax_phi.text(11.0, P0 + 150, "满产线 28 200", color=RED, ha="right",
+                va="bottom", fontsize=17)
+    ax_phi.text(-10.9, 25_260, "容量不足区", color=RED, alpha=0.82, ha="left",
+                va="bottom", fontsize=17)
+
+    ax_beta.plot(beta["beta"], beta["minimum_count"], lw=1.6, color=BLUE,
+                 marker="o", markersize=8)
+    selected = beta["beta"].eq(1.20)
+    ax_beta.scatter(beta.loc[selected, "beta"], beta.loc[selected, "minimum_count"], s=185,
+                    color=RED, edgecolor="white", linewidth=0.8, zorder=3)
+    ax_beta.set_xlim(1.05, 1.45)
+    ax_beta.set_ylim(10, 51)
+    ax_beta.xaxis.set_major_locator(MultipleLocator(0.05))
+    ax_beta.yaxis.set_major_locator(MultipleLocator(5))
+    ax_beta.set_xlabel("超订补缺系数 mult", labelpad=17, fontsize=20)
+    ax_beta.set_ylabel("最少供应商数", labelpad=17, fontsize=20)
+    ax_beta.tick_params(axis="both", labelsize=20)
+    ax_beta.grid(color=GRID, linestyle="--", linewidth=0.7, alpha=0.82, axis="y")
+    ax_beta.set_axisbelow(True)
+    line_handle = plt.Line2D([], [], color=BLUE, marker="o", linewidth=1.6,
+                             markersize=8, label="最少供应商数")
+    selected_handle = plt.Line2D([], [], color=RED, marker="o", linestyle="None",
+                                 markersize=9, label="推荐取值（1.20，27 家）")
+    ax_beta.legend(handles=[line_handle, selected_handle], loc="upper right", fontsize=16,
+                   frameon=True, fancybox=True, framealpha=0.95, edgecolor="#c9c9c9",
+                   borderpad=1.1, labelspacing=1.25, handlelength=2.2)
+    ax_beta.annotate("mult=1.20，27 家",
+                     xy=(1.20, float(beta.loc[selected, "minimum_count"].iloc[0])),
+                     xytext=(1.212, 30.9),
+                     arrowprops=dict(arrowstyle="->", color=GRAY, lw=1),
+                     color=INK, fontsize=17, ha="left")
+
+    save_fig(fig, "q2_phi_sensitivity")
+
+
+def main():
+    configure_style()
+    data = load_inputs()
+    plan = derive_plan(data)
+    fig_compensatory_ordering(plan, data)
+    fig_transporter_allocation(plan, data)
+    fig_phi_sensitivity(data)
+    print(json.dumps({
+        "order_pe": round(float(plan["order_pe"]), 3),
+        "supply_pe": round(float(plan["supply_pe"]), 3),
+        "planning_received_pe": round(float(plan["planning_received_pe"]), 3),
+        "actual_received_pe": round(float(plan["actual_received_pe"]), 3),
+        "actual_loss_rate_pct": round(float(plan["actual_loss_rate"]), 6),
+        "output_dir": str(OUT.resolve()),
+    }, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+
+\subsection{问题三：ε-δ 联合敏感性热力图}
+\subsubsection{\texttt{Q3/q3\_epdel\_figure.py}}
+\noindent\emph{说明}：Q3 ε-δ 联合敏感性热力图渲染，生成 q3\_epdel\_joint 图（91 行）。
+\begin{lstlisting}[style=cumcmPython]
+# -*- coding: utf-8 -*-
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.colors import BoundaryNorm, ListedColormap
+from matplotlib.patches import Rectangle
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+TABLES = ROOT / "results" / "Q3" / "experiments" / "round1" / "tables"
+OUT = ROOT / "results" / "Q3" / "experiments" / "round1" / "figures"
+EPSILON = [0.0, 0.005, 0.01, 0.02]
+DELTA = [0.001, 0.005, 0.01, 0.02]
+
+
+def configure_style():
+    for family in ("Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "DejaVu Sans"):
+        try:
+            matplotlib.font_manager.findfont(family, fallback_to_default=False)
+            plt.rcParams["font.sans-serif"] = [family]
+            break
+        except Exception:
+            continue
+    plt.rcParams.update({
+        "axes.unicode_minus": False,
+        "pdf.fonttype": 42,
+        "svg.fonttype": "none",
+        "ps.fonttype": 42,
+        "figure.facecolor": "white",
+        "axes.facecolor": "white",
+        "savefig.facecolor": "white",
+    })
+
+
+def load_matrix():
+    source = pd.read_csv(TABLES / "q3_epdel_sweep.csv")
+    pivot = source[source["delta_frac"].isin(DELTA)].pivot(
+        index="epsilon", columns="delta_frac", values="n"
+    ).reindex(index=EPSILON, columns=DELTA)
+    return pivot.to_numpy(float)
+
+
+def main():
+    configure_style()
+    matrix = load_matrix()
+
+    fig, ax = plt.subplots(figsize=(10.09, 8.0))
+    fig.subplots_adjust(left=0.13, right=0.88, bottom=0.14, top=0.92)
+    cmap = ListedColormap(["#B8D9EA", "#5FA5D5", "#06529B"])
+    norm = BoundaryNorm([35.5, 36.5, 37.5, 38.5], cmap.N)
+    image = ax.imshow(matrix, cmap=cmap, norm=norm, interpolation="nearest",
+                      origin="lower", aspect="equal")
+
+    ax.set_xticks(range(4), ["0.1%", "0.5%", "1%", "2%"], fontsize=18)
+    ax.set_yticks(range(4), ["0%", "0.5%", "1%", "2%"], fontsize=18)
+    ax.set_xlabel("δ（C 类目标相对容忍度）", fontsize=18, labelpad=18)
+    ax.set_ylabel("ε（A 类当量可容忍损失）", fontsize=18, labelpad=18)
+    ax.tick_params(width=1.5, length=8, pad=10)
+
+    ax.set_xticks(np.arange(-0.5, 4.0, 1.0), minor=True)
+    ax.set_yticks(np.arange(-0.5, 4.0, 1.0), minor=True)
+    ax.grid(which="minor", color="white", linewidth=1.25)
+    ax.tick_params(which="minor", bottom=False, left=False)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+
+    for row in range(4):
+        for column in range(4):
+            value = int(matrix[row, column])
+            ax.text(column, row, str(value), ha="center", va="center",
+                    fontsize=25, color="white" if value == 38 else "#000000")
+
+    ax.add_patch(Rectangle((1.5, 0.5), 1.0, 1.0, fill=False, edgecolor="#E00000",
+                           linewidth=3.0, linestyle=(0, (6, 3)), zorder=5))
+
+    colorbar = fig.colorbar(image, ax=ax, ticks=[36, 37, 38], fraction=0.046, pad=0.045)
+    colorbar.ax.set_ylabel("最少启用供应商家数", fontsize=18, rotation=90,
+                           rotation_mode="anchor", labelpad=18)
+    colorbar.ax.tick_params(labelsize=18, width=1.5, length=8, pad=8)
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    fig.savefig(OUT / "q3_epdel_joint.pdf", format="pdf")
+    plt.close(fig)
+    print(f"输出: {OUT / 'q3_epdel_joint.pdf'}")
+
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+
+\end{document}
+
+%%% Local Variables:
+%%% mode: LaTeX
+%%% TeX-master: t
+%%% End:

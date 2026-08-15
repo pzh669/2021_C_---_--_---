@@ -1,0 +1,112 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%% 对 ctexart 做适当设置, 主要设置章节标题样式 %%%%%%%%%%%%%%%
+% 在设置章节标题样式时不可以有空行，否则会报错
+\ctexset{
+    secnumdepth = 3,
+    tocdepth = 3,                       % 设置目录层次（到 subsubsection）
+    section = {
+        number = \chinese{section},
+        format = \centering\zihao{3}\heiti,
+        beforeskip = {1ex},
+        afterskip = {0.5ex},
+    },
+    subsection = {
+        format = \zihao{4}\heiti,
+        numberformat += \bfseries,
+        beforeskip = {0.5ex},
+        afterskip = {0ex},
+    },
+    subsubsection = {
+        format = \zihao{-4}\heiti,
+        numberformat += \bfseries,
+        beforeskip = {0.5ex},
+        afterskip = {0ex},
+    },
+    appendix/name = \appendixname\space,
+    abstractname = \heiti\zihao{4}摘\quad{}要,
+}
+
+%%%%%%%%%%%%%%%%%%% 摘要环境与正文统一（字号 \normalsize、左右无额外缩进、保留 2 字符首行缩进） %%%%%%%%%%%%%%
+\makeatletter
+\renewenvironment{abstract}{%
+    \normalsize
+    \begin{center}%
+      {\bfseries \abstractname\vspace{-.5em}\vspace{\z@}}%
+    \end{center}%
+    \list{}{\rightmargin\z@ \leftmargin\z@
+            \listparindent\parindent \itemindent\listparindent
+            \parsep\z@ \@plus\p@}%
+    \item\relax}
+    {\endlist}
+\makeatother
+
+%%%%%%%%%%%%%%%%%%% 使用 geometry 统一设置页边距（推荐标准做法） %%%%%%%%%%%%%%
+\usepackage{geometry}
+\geometry{
+    a4paper,
+    top=2.5cm,         % 上边距精确为 2.5cm（最小值）
+    bottom=2.5cm,      % 下边距精确为 2.5cm（最小值）
+    left=2.5cm,        % 左边距精确为 2.5cm（最小值）
+    right=2.5cm,       % 右边距精确为 2.5cm（最小值）
+    headheight=14pt,
+    headsep=0.4cm,     % 页眉与正文间距适当缩小（原0.5cm可减为0.4cm）
+    includehead,
+    includefoot
+}
+%%%%%%%%%%%%%%%%%%%%%%%%%% 设置页码样式（底边居中） %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\pagestyle{plain}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%% 其他有用的配置 %%%%%%%%%%%%%%%%%%%%%%%%%%%
+\usepackage{enumitem}
+\setlist[itemize,enumerate]{noitemsep}   % 列表环境取消多余行距
+
+%%% 符合国家标准的参考文献宏包
+% 上标式引用（右上角）：gbt7714 v3 默认即上标（勿调用 \citestyle{numbers}，那会变成行内 [1]）
+\usepackage[locator-in-brackets=true]{gbt7714}
+\setlength{\bibsep}{0pt}                 % 参考文献列表间距设为零
+
+\usepackage{amsmath, amsfonts}           % AMS 数学宏包
+
+%%% 配置“好看的”数学字体（推荐方案一：XITS，需系统安装该字体）
+\usepackage{unicode-math}
+\setmainfont{XITS}[
+    Extension = .otf,
+    UprightFont = *-Regular,
+    BoldFont = *-Bold,
+    ItalicFont = *-Italic,
+    BoldItalicFont = *-BoldItalic,
+]
+\setmathfont{XITSMath-Regular.otf}
+\setmathfont{XITSMath-Bold.otf}[version = bold]
+\DeclareMathAlphabet{\mathcal}{OMS}{cmsy}{m}{n}
+
+%%% 用于各种标题 caption
+\usepackage[labelsep=space]{caption}     % 取消图表编号后面的冒号
+\usepackage{subcaption}                  % 子图环境
+
+%%% 配置代码显示
+\usepackage{listings, algorithm, algorithmic}
+\floatname{algorithm}{代码}
+\renewcommand{\lstlistingname}{代码}
+\input{listings-python.prf}
+\lstset{
+    basicstyle=\tiny,
+    breaklines=true,
+    linewidth=0.99\textwidth,
+    breakatwhitespace=true,
+    numbers=left,
+    frame=single,
+    float=false,
+}
+\DeclareCaptionFormat{colorframecaption}{
+    \hspace{-\fboxsep}
+    \frame{\colorbox{gray!70}{\makebox[0.99\textwidth][l]{#1#2~#3}}}
+    \vspace{-\belowcaptionskip}\vspace{-1pt}
+}
+\captionsetup[lstlisting]{justification=raggedright, singlelinecheck=false, format=colorframecaption}
+
+%%% Local Variables:
+%%% mode: LaTeX
+%%% TeX-master: "CUMCMsample"
+%%% End:
